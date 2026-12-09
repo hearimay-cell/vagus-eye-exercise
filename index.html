@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="안구운동" />
+  <title>미주신경 이완 안구운동 · 음성 중심 4단계 표준형</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <!-- 오프라인에서도 동작하도록 Tailwind를 미리 빌드한 로컬 CSS 사용 (npm run build:css) -->
+  <link rel="stylesheet" href="assets/tailwind.css" />
+  <!-- 웹폰트는 선택 사항: 인터넷이 없으면 시스템 한글 폰트로 대체됨 -->
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --bg-setup: #09090b;
+      --bg-card: #121216;
+      --amber-soft: #D99B52;
+      --amber-dim: rgba(217, 155, 82, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      color: #e4e4e7;
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* 4초 들숨(0%->40%) / 6초 날숨(40%->100%) 복식호흡 링 애니메이션 */
+    @keyframes breatheRing46 {
+      0% {
+        transform: scale(0.76);
+        opacity: 0.28;
+        box-shadow: 0 0 18px 2px rgba(245, 185, 99, 0.14);
+      }
+      40% {
+        transform: scale(1.24);
+        opacity: 0.72;
+        box-shadow: 0 0 44px 10px rgba(245, 185, 99, 0.28);
+      }
+      100% {
+        transform: scale(0.76);
+        opacity: 0.28;
+        box-shadow: 0 0 18px 2px rgba(245, 185, 99, 0.14);
+      }
+    }
+
+    .breath-ring-outer {
+      width: 136px;
+      height: 136px;
+      border-radius: 9999px;
+      border: 2px solid rgba(245, 185, 99, 0.55);
+      background: radial-gradient(circle, rgba(245, 185, 99, 0.12) 0%, rgba(245, 185, 99, 0.02) 68%, transparent 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: breatheRing46 10s ease-in-out infinite;
+    }
+
+    .breath-ring-paused {
+      animation-play-state: paused !important;
+    }
+
+    @media (min-width: 768px) {
+      .breath-ring-outer {
+        width: clamp(190px, 32vh, 250px);
+        height: clamp(190px, 32vh, 250px);
+        border-width: 2.5px;
+      }
+    }
+
+    /* 태블릿 가로모드에서 세로 공간 넘침 없이 최대 가독성 확보 */
+    @media (min-width: 768px) and (orientation: landscape) {
+      .tablet-landscape-container {
+        max-width: 960px;
+      }
+    }
+
+    /* 방향 화살표 부드러운 맥동 */
+    @keyframes softGlowPulse {
+      0%, 100% {
+        opacity: 0.55;
+        filter: drop-shadow(0 0 10px rgba(245, 185, 99, 0.22));
+      }
+      50% {
+        opacity: 0.85;
+        filter: drop-shadow(0 0 22px rgba(245, 185, 99, 0.42));
+      }
+    }
+
+    .direction-arrow-glow {
+      animation: softGlowPulse 4.5s ease-in-out infinite;
+    }
+
+    /* 컨트롤 오버레이 자동 숨김 */
+    .controls-overlay {
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .controls-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-black text-zinc-200 antialiased">
+
+  <!-- =========================================================
+       1. 설정 및 홈 화면 (Setup / Home Screen)
+  ========================================================== -->
+  <main id="setupScreen" class="min-h-screen w-full bg-[#09090b] flex flex-col items-center justify-center px-4 py-6 sm:py-8 md:px-8">
+    <div class="w-full max-w-2xl tablet-landscape-container space-y-5 md:space-y-6">
+
+      <!-- 상단 헤더 -->
+      <header class="flex items-start justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 md:px-4 md:py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300/90 text-xs md:text-base font-medium mb-2">
+            <span class="w-2 h-2 md:w-2.5 md:h-2.5 rounded-full bg-amber-400"></span>
+            음성 중심 · 4단계 표준형 (15s → 30s → 45s → 60s)
+          </div>
+          <h1 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight text-zinc-100">
+            미주신경 이완 안구운동
+          </h1>
+          <p class="text-sm md:text-lg text-zinc-400 mt-1.5">
+            스탠리 로젠버그 기법 · 음성 안내 기반 자율신경 이완
+          </p>
+        </div>
+
+        <!-- 전체화면 토글 버튼 -->
+        <button id="setupFullscreenBtn" type="button" title="전체화면 전환"
+          class="shrink-0 p-3 md:p-4 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-amber-300 hover:border-amber-500/30 transition">
+          <svg class="w-5 h-5 md:w-7 md:h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
+          </svg>
+        </button>
+      </header>
+
+      <!-- 빠른 프리셋 선택 -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4" aria-label="프리셋 선택">
+        <button id="presetClinicBtn" type="button"
+          class="text-left p-4 md:p-5 rounded-2xl border transition-all bg-amber-500/10 border-amber-500/45">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-semibold text-amber-200 text-base md:text-xl">침구실 유침 모드</span>
+            <span class="text-[11px] md:text-sm px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">추천</span>
+          </div>
+          <p class="text-xs md:text-base text-zinc-400 leading-relaxed">
+            도입 호흡 90초 + 4단계 안구운동 + 마무리 60초 + 유침 휴식 10분 (약 19분)
+          </p>
+        </button>
+
+        <button id="presetHomeBtn" type="button"
+          class="text-left p-4 md:p-5 rounded-2xl border transition-all bg-[#121216] border-zinc-800 hover:border-zinc-700">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-semibold text-zinc-200 text-base md:text-xl">홈케어 표준 모드</span>
+            <span class="text-[11px] md:text-sm px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400">자가운동</span>
+          </div>
+          <p class="text-xs md:text-base text-zinc-400 leading-relaxed">
+            도입 호흡 60초 + 4단계 안구운동 + 마무리 60초 + 휴식 없음 (약 9분)
+          </p>
+        </button>
+      </section>
+
+      <!-- 세부 설정 패널 -->
+      <section class="bg-[#121216] border border-zinc-800/90 rounded-2xl p-5 md:p-6 space-y-5">
+
+        <!-- 도입 호흡 시간 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <div class="text-sm md:text-lg font-medium text-zinc-200">도입 복식호흡 (4초 들숨 · 6초 날숨)</div>
+            <div class="text-xs md:text-sm text-zinc-500">안구운동 전 부교감신경 안정화</div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 sm:w-56 md:w-72" data-setting-group="introSec">
+            <button type="button" data-value="60" class="opt-btn py-2.5 md:py-3 px-3 rounded-xl text-xs md:text-base font-medium border border-zinc-800 bg-zinc-900/70 text-zinc-400">60초</button>
+            <button type="button" data-value="90" class="opt-btn py-2.5 md:py-3 px-3 rounded-xl text-xs md:text-base font-medium border border-amber-500/50 bg-amber-500/15 text-amber-200">90초</button>
+            <button type="button" data-value="120" class="opt-btn py-2.5 md:py-3 px-3 rounded-xl text-xs md:text-base font-medium border border-zinc-800 bg-zinc-900/70 text-zinc-400">120초</button>
+          </div>
+        </div>
+
+        <hr class="border-zinc-800/70" />
+
+        <!-- 유침 휴식 타이머 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <div class="text-sm md:text-lg font-medium text-zinc-200">유침 휴식 타이머</div>
+            <div class="text-xs md:text-sm text-zinc-500">마무리 호흡 후 초저휘도 절전 휴식</div>
+          </div>
+          <div class="grid grid-cols-4 gap-2 sm:w-64 md:w-80" data-setting-group="restMin">
+            <button type="button" data-value="0" class="opt-btn py-2.5 md:py-3 px-2 rounded-xl text-xs md:text-base font-medium border border-zinc-800 bg-zinc-900/70 text-zinc-400">없음</button>
+            <button type="button" data-value="5" class="opt-btn py-2.5 md:py-3 px-2 rounded-xl text-xs md:text-base font-medium border border-zinc-800 bg-zinc-900/70 text-zinc-400">5분</button>
+            <button type="button" data-value="10" class="opt-btn py-2.5 md:py-3 px-2 rounded-xl text-xs md:text-base font-medium border border-amber-500/50 bg-amber-500/15 text-amber-200">10분</button>
+            <button type="button" data-value="15" class="opt-btn py-2.5 md:py-3 px-2 rounded-xl text-xs md:text-base font-medium border border-zinc-800 bg-zinc-900/70 text-zinc-400">15분</button>
+          </div>
+        </div>
+
+        <hr class="border-zinc-800/70" />
+
+        <!-- 음성 / 사운드 / 초저휘도 토글 -->
+        <div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+            <!-- 한국어 음성 안내 + 테스트 버튼 -->
+            <div class="flex items-center justify-between p-3.5 md:p-4 rounded-xl bg-zinc-900/60 border border-zinc-800/80 gap-2">
+              <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+                <input id="toggleTts" type="checkbox" checked class="w-5 h-5 md:w-6 md:h-6 accent-amber-500 rounded cursor-pointer shrink-0" />
+                <div class="min-w-0">
+                  <div class="text-sm md:text-base font-medium text-zinc-200 truncate">한국어 음성 안내</div>
+                  <div class="text-[11px] md:text-sm text-zinc-500 truncate">방향·호흡 핸즈프리 지시</div>
+                </div>
+              </label>
+              <button id="testVoiceBtn" type="button"
+                class="shrink-0 px-3 py-1.5 md:px-4 md:py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs md:text-sm font-medium border border-zinc-700 transition">
+                음성 테스트
+              </button>
+            </div>
+
+            <!-- 이완 사운드 -->
+            <label class="flex items-center justify-between p-3.5 md:p-4 rounded-xl bg-zinc-900/60 border border-zinc-800/80 cursor-pointer">
+              <div>
+                <div class="text-sm md:text-base font-medium text-zinc-200">이완 사운드</div>
+                <div class="text-[11px] md:text-sm text-zinc-500">중주파수 하모닉 패드 & 전환 차임</div>
+              </div>
+              <input id="toggleSound" type="checkbox" checked class="w-5 h-5 md:w-6 md:h-6 accent-amber-500 rounded cursor-pointer" />
+            </label>
+          </div>
+
+          <!-- 화면 초저휘도 (음성 전용 모드) -->
+          <label class="flex items-center justify-between p-3.5 md:p-4 rounded-xl bg-zinc-900/60 border border-zinc-800/80 cursor-pointer">
+            <div>
+              <div class="text-sm md:text-base font-medium text-zinc-200">화면 초저휘도 (음성 전용 모드)</div>
+              <div class="text-[11px] md:text-sm text-zinc-500">운동 중 화면을 거의 완전히 어둡게 유지하여 눈부심을 최소화합니다</div>
+            </div>
+            <input id="toggleAudioOnly" type="checkbox" class="w-5 h-5 md:w-6 md:h-6 accent-amber-500 rounded cursor-pointer" />
+          </label>
+        </div>
+
+        <!-- 루틴 요약 및 동적 예상 소요 시간 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-800/70 text-xs md:text-base">
+          <span class="text-zinc-400">
+            구성: 도입 호흡 → 1~4세트(15·30·45·60초) → 마무리 호흡(60초)<span id="summaryRestText"> → 유침 휴식(10분)</span>
+          </span>
+          <span id="totalEstimatedTime" class="font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-3.5 py-1.5 rounded-full">
+            총 예상 시간 약 19분
+          </span>
+        </div>
+      </section>
+
+      <!-- 접이식 주의사항 -->
+      <details class="bg-[#121216] border border-zinc-800/90 rounded-2xl overflow-hidden group">
+        <summary class="flex items-center justify-between px-5 py-3.5 md:py-4 cursor-pointer text-sm md:text-base font-medium text-zinc-300 list-none">
+          <span class="flex items-center gap-2">
+            <svg class="w-4 h-4 md:w-5 md:h-5 text-amber-400/80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+            시행 전 안내 및 주의사항
+          </span>
+          <svg class="w-4 h-4 md:w-5 md:h-5 text-zinc-500 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </summary>
+        <div class="px-5 pb-4 pt-2 text-xs md:text-base text-zinc-400 space-y-2 leading-relaxed border-t border-zinc-800/60">
+          <p>• <strong class="text-zinc-200">고개 고정:</strong> 고개는 정면에 고정하고, 음성 안내에 따라 눈동자만 오른쪽과 왼쪽 끝까지 편안하게 돌려 유지하세요.</p>
+          <p>• <strong class="text-zinc-200">즉시 중단:</strong> 시행 중 어지럼증, 메스꺼움, 심한 안구 통증이 느껴지면 즉시 눈을 감고 휴식하세요.</p>
+          <p>• <strong class="text-zinc-200">안과 질환 주의:</strong> 급성 녹내장, 최근 안과 수술(망막박리 등) 이력이 있는 경우 시행을 생략하세요.</p>
+          <p>• <strong class="text-zinc-200">거치 및 음량:</strong> 태블릿은 환자 정면에 두고, 시작 전 <em class="not-italic text-amber-300/90">음성 테스트</em>로 음량을 확인하세요. 무음(벨소리) 스위치가 켜져 있으면 iPad에서 소리가 나지 않을 수 있습니다.</p>
+          <p>• <strong class="text-zinc-200">조작 단축키(블루투스 키보드):</strong> Space 일시정지·재개 / ← → 이전·다음 단계 / Esc 종료</p>
+        </div>
+      </details>
+
+      <!-- 시작하기 버튼 -->
+      <button id="startSessionBtn" type="button"
+        class="w-full py-4 md:py-5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-zinc-950 font-semibold text-base md:text-2xl tracking-wide shadow-lg shadow-amber-900/30 active:scale-[0.99] transition cursor-pointer">
+        음성 가이드 시작하기
+      </button>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       2. 액티브 핸즈프리 세션 화면 (Pure Black Clinical Mode)
+  ========================================================== -->
+  <section id="sessionScreen" class="hidden fixed inset-0 w-full h-full bg-black overflow-hidden select-none touch-manipulation">
+
+    <!-- 중앙 메인 상태 표시 영역 (일반 다크모드) -->
+    <div id="mainVisualStage" class="w-full h-full flex flex-col items-center justify-center px-6 pb-10 text-center transition-opacity duration-700">
+
+      <!-- A. 복식호흡 뷰 (도입 / 마무리) -->
+      <div id="viewBreathing" class="hidden flex flex-col items-center justify-center space-y-6 md:space-y-8">
+        <div id="breathRingEl" class="breath-ring-outer">
+          <span id="breathActionText" class="text-base sm:text-xl md:text-3xl lg:text-4xl font-semibold text-amber-200/80 tracking-wide">
+            들이마시기
+          </span>
+        </div>
+        <div class="space-y-2 md:space-y-3">
+          <div id="breathPhaseLabel" class="text-lg sm:text-2xl md:text-4xl lg:text-5xl font-semibold text-amber-200/75 tracking-wide">
+            도입 복식호흡
+          </div>
+          <div id="breathCountdown" class="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-light tabular-nums text-amber-400/50">
+            01:30
+          </div>
+        </div>
+      </div>
+
+      <!-- B. 우측 / 좌측 응시 뷰 -->
+      <div id="viewGaze" class="hidden flex flex-col items-center justify-center space-y-4 md:space-y-5">
+        <div id="gazeStepIndicator" class="text-sm sm:text-lg md:text-2xl lg:text-3xl font-medium tracking-wider text-amber-300/55">
+          1단계 / 4단계 · 15초
+        </div>
+
+        <!-- 큰 부드러운 방향 화살표 -->
+        <div id="gazeArrowContainer" class="direction-arrow-glow text-amber-400/80 my-1">
+          <!-- 우측 화살표 -->
+          <svg id="arrowRightSvg" class="hidden w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 lg:w-52 lg:h-52" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12h15m0 0l-6-6m6 6l-6 6" />
+          </svg>
+          <!-- 좌측 화살표 -->
+          <svg id="arrowLeftSvg" class="hidden w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 lg:w-52 lg:h-52" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15m0 0l6-6m-6 6l6 6" />
+          </svg>
+        </div>
+
+        <div id="gazeDirectionLabel" class="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-semibold text-amber-200/85 tracking-wide">
+          우측 주시
+        </div>
+        <div id="gazeCountdown" class="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-light tabular-nums text-amber-400/55">
+          00:15
+        </div>
+      </div>
+
+      <!-- C. 정면 전환 뷰 (3초) -->
+      <div id="viewCenter" class="hidden flex flex-col items-center justify-center space-y-4 md:space-y-6">
+        <div class="w-14 h-14 md:w-20 md:h-20 rounded-full border-2 border-amber-400/40 bg-amber-400/10 flex items-center justify-center">
+          <div class="w-3.5 h-3.5 md:w-5 md:h-5 rounded-full bg-amber-300/70"></div>
+        </div>
+        <div class="text-xl sm:text-2xl md:text-5xl lg:text-6xl font-semibold text-amber-200/75 tracking-wide">
+          정면으로 돌아오기
+        </div>
+        <div class="text-sm sm:text-base md:text-2xl lg:text-3xl text-zinc-400">
+          잠시 시선을 정면으로 돌리고 긴장을 풉니다
+        </div>
+        <div id="centerCountdown" class="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-light tabular-nums text-amber-400/45 pt-1">
+          00:03
+        </div>
+      </div>
+
+      <!-- D. 세트 간 눈 감고 휴식 뷰 (15초) -->
+      <div id="viewEyesClosed" class="hidden flex flex-col items-center justify-center space-y-4 md:space-y-6">
+        <svg class="w-16 h-16 md:w-24 md:h-24 text-amber-300/45" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+        </svg>
+        <div class="text-xl sm:text-2xl md:text-5xl lg:text-6xl font-semibold text-amber-200/65 tracking-wide">
+          눈을 감고 휴식
+        </div>
+        <div id="eyesClosedSubtext" class="text-sm sm:text-base md:text-2xl lg:text-3xl text-zinc-500">
+          눈을 가볍게 감고 편안하게 쉬어주세요
+        </div>
+        <div id="eyesClosedCountdown" class="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-light tabular-nums text-amber-400/40 pt-1">
+          00:15
+        </div>
+      </div>
+
+      <!-- E. 유침 휴식 모드 뷰 (초저휘도) -->
+      <div id="viewRest" class="hidden flex flex-col items-center justify-center space-y-4 md:space-y-6">
+        <div class="text-xs sm:text-sm md:text-2xl tracking-widest text-amber-800/60 uppercase">유침 휴식 모드</div>
+        <div id="restTimerDisplay" class="text-5xl sm:text-6xl md:text-8xl lg:text-9xl font-light tracking-wider text-amber-700/35 tabular-nums">
+          10:00
+        </div>
+        <div class="text-xs sm:text-sm md:text-xl text-zinc-700">편안하게 눈을 감고 휴식하세요</div>
+      </div>
+    </div>
+
+    <!-- 초저휘도 (음성 전용 모드) 전용 오버레이 -->
+    <div id="audioOnlyOverlay" class="hidden fixed inset-0 bg-black flex flex-col items-center justify-center pointer-events-none z-10 px-6 text-center">
+      <div id="audioOnlyStageText" class="text-sm sm:text-base md:text-3xl lg:text-4xl tracking-wider text-amber-800/45 mb-3">
+        도입 복식호흡
+      </div>
+      <div id="audioOnlyTimer" class="text-4xl sm:text-6xl md:text-8xl lg:text-9xl font-light tabular-nums text-amber-700/30 tracking-wider">
+        01:30
+      </div>
+    </div>
+
+    <!-- 하단 미니멀 단계 타임라인 바 -->
+    <div id="timelineBar" class="pointer-events-none absolute bottom-4 md:bottom-6 left-0 right-0 flex items-center justify-center px-4 md:px-10 z-10 transition-opacity duration-700">
+      <div id="timelineContainer" class="flex items-center gap-1.5 sm:gap-2.5 md:gap-3.5 max-w-xl md:max-w-4xl w-full justify-center">
+        <!-- JS에서 동적 생성 -->
+      </div>
+    </div>
+
+    <!-- 터치 시 나타나는 반투명 컨트롤 오버레이 (3초 후 자동 숨김) -->
+    <div id="controlsOverlay" class="controls-overlay absolute bottom-16 md:bottom-20 left-0 right-0 flex flex-col items-center gap-3 z-20 px-4">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 md:gap-3 px-3 py-2 md:px-4 md:py-2.5 rounded-2xl bg-zinc-900/85 backdrop-blur-md border border-zinc-800/90 shadow-2xl">
+        <button id="prevPhaseBtn" type="button" title="이전 단계"
+          class="p-3 md:p-3.5 rounded-xl text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition">
+          <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <button id="pauseResumeBtn" type="button" title="일시정지 / 재개"
+          class="px-4 py-2.5 md:px-6 md:py-3 rounded-xl bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 font-medium text-sm md:text-lg flex items-center gap-2 transition">
+          <span id="pauseIcon">
+            <svg class="w-4 h-4 md:w-5 md:h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </span>
+          <span id="pauseLabel">일시정지</span>
+        </button>
+
+        <button id="nextPhaseBtn" type="button" title="다음 단계 건너뛰기"
+          class="p-3 md:p-3.5 rounded-xl text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition">
+          <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <div class="w-px h-6 md:h-7 bg-zinc-800 mx-0.5"></div>
+
+        <button id="sessionSoundBtn" type="button" title="사운드 켜기/끄기"
+          class="p-3 md:p-3.5 rounded-xl text-amber-300/90 hover:bg-zinc-800/80 transition">
+          <svg id="soundOnIcon" class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <svg id="soundOffIcon" class="w-5 h-5 md:w-6 md:h-6 hidden text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+
+        <button id="sessionFullscreenBtn" type="button" title="전체화면"
+          class="p-3 md:p-3.5 rounded-xl text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition">
+          <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
+          </svg>
+        </button>
+
+        <button id="stopSessionBtn" type="button" title="종료 및 처음으로"
+          class="px-3.5 py-2.5 md:px-5 md:py-3 rounded-xl text-rose-400/90 hover:bg-rose-500/15 text-sm md:text-lg font-medium transition">
+          종료
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       3. 완료 및 자가 이완 반응 체크 화면 (Completion Screen)
+  ========================================================== -->
+  <section id="completionScreen" class="hidden min-h-screen w-full bg-[#09090b] flex flex-col items-center justify-center px-4 py-10">
+    <div class="w-full max-w-md md:max-w-2xl bg-[#121216] border border-zinc-800/90 rounded-3xl p-6 sm:p-8 md:p-10 text-center space-y-6 md:space-y-8">
+      <div class="w-14 h-14 md:w-20 md:h-20 mx-auto rounded-full bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300">
+        <svg class="w-7 h-7 md:w-10 md:h-10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+
+      <div>
+        <h2 class="text-xl md:text-3xl font-semibold text-zinc-100">모든 프로그램이 종료되었습니다</h2>
+        <p class="text-xs md:text-lg text-zinc-400 mt-2 leading-relaxed">
+          천천히 호흡을 가다듬고, 일어나실 때는 어지럽지 않게 천천히 움직이세요.
+        </p>
+      </div>
+
+      <!-- 자가 이완 반응 체크 -->
+      <div class="text-left space-y-3 pt-1">
+        <div class="text-xs md:text-base font-medium text-zinc-400 text-center">나타난 자율신경 이완 반응 (선택)</div>
+        <div class="grid grid-cols-2 gap-2.5 md:gap-4">
+          <button type="button" class="sign-btn py-3 md:py-4 px-3 rounded-xl border border-zinc-800 bg-zinc-900/60 text-zinc-300 text-sm md:text-xl transition">
+            하품
+          </button>
+          <button type="button" class="sign-btn py-3 md:py-4 px-3 rounded-xl border border-zinc-800 bg-zinc-900/60 text-zinc-300 text-sm md:text-xl transition">
+            깊은 한숨
+          </button>
+          <button type="button" class="sign-btn py-3 md:py-4 px-3 rounded-xl border border-zinc-800 bg-zinc-900/60 text-zinc-300 text-sm md:text-xl transition">
+            침 삼킴
+          </button>
+          <button type="button" class="sign-btn py-3 md:py-4 px-3 rounded-xl border border-zinc-800 bg-zinc-900/60 text-zinc-300 text-sm md:text-xl transition">
+            목·어깨 이완
+          </button>
+        </div>
+      </div>
+
+      <!-- 하단 액션 버튼 -->
+      <div class="grid grid-cols-2 gap-3 md:gap-4 pt-2">
+        <button id="restartBtn" type="button"
+          class="py-3.5 md:py-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-sm md:text-xl transition">
+          다시 시작
+        </button>
+        <button id="goHomeBtn" type="button"
+          class="py-3.5 md:py-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium text-sm md:text-xl transition">
+          처음으로
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 안내 토스트 메시지 (alert 대체) -->
+  <div id="toastMessage"
+    class="fixed top-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-zinc-900/95 border border-amber-500/35 text-amber-200 text-xs sm:text-sm md:text-base shadow-2xl backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-300 text-center max-w-[90vw]">
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 앱 상태 및 설정 (State & Configuration)
+    // =========================================================
+    const STORAGE_KEY = 'vagusEyeExercise.config.v2';
+
+    const DEFAULT_CONFIG = {
+      introSec: 90,        // 도입 복식호흡 (60 / 90 / 120)
+      restMin: 10,         // 유침 휴식 타이머 (0 / 5 / 10 / 15)
+      ttsEnabled: true,    // 한국어 음성 안내
+      soundEnabled: true,  // 중주파수 하모닉 패드 & 차임
+      audioOnlyMode: false // 초저휘도 음성 전용 모드
+    };
+
+    // 마지막으로 사용한 설정을 기억 (매 환자마다 다시 고를 필요 없음)
+    function loadConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        return { ...DEFAULT_CONFIG, ...saved };
+      } catch (_) {
+        return { ...DEFAULT_CONFIG };
+      }
+    }
+
+    function saveConfig() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch (_) {}
+    }
+
+    const config = loadConfig();
+
+    const PROGRESSIVE_STEPS = [15, 30, 45, 60];
+    const STEP_NAMES_KO = ['일 단계', '이 단계', '삼 단계', '사 단계'];
+    const CENTER_TRANSITION_SEC = 3;
+    const EYES_CLOSED_REST_SEC = 15;
+    const OUTRO_BREATH_SEC = 60;
+    const TICK_MS = 200;
+
+    let sessionState = {
+      isRunning: false,
+      isPaused: false,
+      phases: [],
+      currentIndex: 0,
+      // 타이머는 setInterval 횟수가 아니라 실제 시각(performance.now) 기준으로 계산합니다.
+      // 태블릿이 잠깐 느려지거나 백그라운드로 가도 전체 시간이 밀리지 않습니다.
+      phaseEndAt: 0,
+      pausedRemainingMs: 0,
+      lastElapsedSec: 0,
+      tickTimer: null,
+      controlsHideTimer: null,
+      midCueSpoken: false
+    };
+
+    // =========================================================
+    // 2. DOM 요소 참조
+    // =========================================================
+    const el = {
+      setupScreen: document.getElementById('setupScreen'),
+      sessionScreen: document.getElementById('sessionScreen'),
+      completionScreen: document.getElementById('completionScreen'),
+
+      setupFullscreenBtn: document.getElementById('setupFullscreenBtn'),
+      presetClinicBtn: document.getElementById('presetClinicBtn'),
+      presetHomeBtn: document.getElementById('presetHomeBtn'),
+      toggleTts: document.getElementById('toggleTts'),
+      testVoiceBtn: document.getElementById('testVoiceBtn'),
+      toggleSound: document.getElementById('toggleSound'),
+      toggleAudioOnly: document.getElementById('toggleAudioOnly'),
+      summaryRestText: document.getElementById('summaryRestText'),
+      totalEstimatedTime: document.getElementById('totalEstimatedTime'),
+      startSessionBtn: document.getElementById('startSessionBtn'),
+
+      mainVisualStage: document.getElementById('mainVisualStage'),
+      viewBreathing: document.getElementById('viewBreathing'),
+      breathRingEl: document.getElementById('breathRingEl'),
+      breathActionText: document.getElementById('breathActionText'),
+      breathPhaseLabel: document.getElementById('breathPhaseLabel'),
+      breathCountdown: document.getElementById('breathCountdown'),
+
+      viewGaze: document.getElementById('viewGaze'),
+      gazeStepIndicator: document.getElementById('gazeStepIndicator'),
+      arrowRightSvg: document.getElementById('arrowRightSvg'),
+      arrowLeftSvg: document.getElementById('arrowLeftSvg'),
+      gazeDirectionLabel: document.getElementById('gazeDirectionLabel'),
+      gazeCountdown: document.getElementById('gazeCountdown'),
+
+      viewCenter: document.getElementById('viewCenter'),
+      centerCountdown: document.getElementById('centerCountdown'),
+
+      viewEyesClosed: document.getElementById('viewEyesClosed'),
+      eyesClosedSubtext: document.getElementById('eyesClosedSubtext'),
+      eyesClosedCountdown: document.getElementById('eyesClosedCountdown'),
+
+      viewRest: document.getElementById('viewRest'),
+      restTimerDisplay: document.getElementById('restTimerDisplay'),
+
+      audioOnlyOverlay: document.getElementById('audioOnlyOverlay'),
+      audioOnlyStageText: document.getElementById('audioOnlyStageText'),
+      audioOnlyTimer: document.getElementById('audioOnlyTimer'),
+
+      timelineBar: document.getElementById('timelineBar'),
+      timelineContainer: document.getElementById('timelineContainer'),
+
+      controlsOverlay: document.getElementById('controlsOverlay'),
+      prevPhaseBtn: document.getElementById('prevPhaseBtn'),
+      pauseResumeBtn: document.getElementById('pauseResumeBtn'),
+      pauseIcon: document.getElementById('pauseIcon'),
+      pauseLabel: document.getElementById('pauseLabel'),
+      nextPhaseBtn: document.getElementById('nextPhaseBtn'),
+      sessionSoundBtn: document.getElementById('sessionSoundBtn'),
+      soundOnIcon: document.getElementById('soundOnIcon'),
+      soundOffIcon: document.getElementById('soundOffIcon'),
+      sessionFullscreenBtn: document.getElementById('sessionFullscreenBtn'),
+      stopSessionBtn: document.getElementById('stopSessionBtn'),
+
+      restartBtn: document.getElementById('restartBtn'),
+      goHomeBtn: document.getElementById('goHomeBtn')
+    };
+
+    // =========================================================
+    // 3. Web Audio API 중주파수 이완 사운드 엔진
+    //    (다미주이론 근거에 맞춰 위협적 저주파를 배제하고 따뜻한 중주파 화음 사용)
+    // =========================================================
+    const AudioEngine = {
+      ctx: null,
+      padGain: null,
+      padOscillators: [],
+      isPadPlaying: false,
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch (e) {
+          console.warn('AudioContext 초기화 실패:', e);
+        }
+      },
+
+      startPad() {
+        if (!config.soundEnabled) return;
+        this.init();
+        if (!this.ctx || this.isPadPlaying) return;
+
+        try {
+          const now = this.ctx.currentTime;
+          const master = this.ctx.createGain();
+          master.gain.setValueAtTime(0.0001, now);
+          master.gain.exponentialRampToValueAtTime(0.045, now + 3.0);
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1100, now);
+
+          filter.connect(master);
+          master.connect(this.ctx.destination);
+
+          // 따뜻한 중주파수 Cmaj7 보이스 (261.63Hz ~ 493.88Hz)
+          const freqs = [261.63, 329.63, 392.00, 493.88];
+          this.padOscillators = freqs.map((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const oscGain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            // 미세 디튠으로 부드러운 코러스감 부여
+            osc.detune.setValueAtTime((idx - 1.5) * 3.5, now);
+            oscGain.gain.setValueAtTime(idx === 0 ? 0.35 : 0.22, now);
+            osc.connect(oscGain);
+            oscGain.connect(filter);
+            osc.start(now);
+            return osc;
+          });
+
+          this.padGain = master;
+          this.isPadPlaying = true;
+        } catch (e) {
+          console.warn('패드 사운드 재생 오류:', e);
+        }
+      },
+
+      stopPad() {
+        if (!this.ctx || !this.isPadPlaying) return;
+        try {
+          const now = this.ctx.currentTime;
+          if (this.padGain) {
+            this.padGain.gain.cancelScheduledValues(now);
+            this.padGain.gain.setValueAtTime(Math.max(this.padGain.gain.value, 0.0001), now);
+            this.padGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+          }
+          const oscs = this.padOscillators;
+          this.padOscillators = [];
+          this.isPadPlaying = false;
+          setTimeout(() => {
+            oscs.forEach(osc => {
+              try { osc.stop(); osc.disconnect(); } catch (_) {}
+            });
+          }, 1300);
+        } catch (e) {
+          this.isPadPlaying = false;
+        }
+      },
+
+      playChime(type = 'transition') {
+        if (!config.soundEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime;
+          const notes = type === 'complete'
+            ? [523.25, 659.25, 783.99] // C5-E5-G5 완료 화음
+            : [528.0, 792.0];          // 부드러운 싱잉볼 5도 전환음
+
+          notes.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.16);
+
+            const startT = now + i * 0.16;
+            const dur = type === 'complete' ? 2.6 : 1.8;
+            gain.gain.setValueAtTime(0.0001, startT);
+            gain.gain.linearRampToValueAtTime(i === 0 ? 0.08 : 0.045, startT + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startT + dur);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(startT);
+            osc.stop(startT + dur + 0.05);
+          });
+        } catch (e) {
+          console.warn('차임 재생 오류:', e);
+        }
+      }
+    };
+
+    // =========================================================
+    // 4. 한국어 음성 안내 (Web Speech API)
+    // =========================================================
+    let cachedKoVoice = null;
+    let currentUtterance = null; // Chrome에서 발화 객체가 GC되어 음성이 끊기는 문제 방지용 참조
+
+    function loadKoreanVoice() {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        const voices = window.speechSynthesis.getVoices();
+        if (voices && voices.length > 0) {
+          cachedKoVoice =
+            voices.find(v => v.lang === 'ko-KR' && /Google|Yuna|Sora|Heami/i.test(v.name)) ||
+            voices.find(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('ko')) ||
+            null;
+        }
+      } catch (_) {}
+    }
+
+    if ('speechSynthesis' in window) {
+      loadKoreanVoice();
+      window.speechSynthesis.onvoiceschanged = loadKoreanVoice;
+    }
+
+    function speakKo(text, force = false) {
+      if (!force && !config.ttsEnabled) return;
+      if (!('speechSynthesis' in window)) {
+        if (force) showToast('이 브라우저는 음성 안내(TTS)를 지원하지 않습니다.');
+        return;
+      }
+
+      try {
+        const synth = window.speechSynthesis;
+        synth.cancel();
+        // 일부 안드로이드 Chrome에서 오래 쉬고 나면 음성 엔진이 '일시정지' 상태로 멈춰 있는 문제 대응
+        if (synth.paused) synth.resume();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ko-KR';
+        utter.rate = 0.88;  // 차분하고 느린 임상 안내 속도
+        utter.pitch = 0.96;
+        utter.volume = 1.0;
+        if (!cachedKoVoice) loadKoreanVoice();
+        if (cachedKoVoice) utter.voice = cachedKoVoice;
+        utter.onend = () => { if (currentUtterance === utter) currentUtterance = null; };
+        currentUtterance = utter;
+        synth.speak(utter);
+      } catch (e) {
+        console.warn('TTS 재생 실패:', e);
+      }
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      currentUtterance = null;
+    }
+
+    // =========================================================
+    // 5. Wake Lock, 전체화면, 토스트 유틸리티
+    // =========================================================
+    let wakeLockSentinel = null;
+    let wakeLockWarned = false;
+
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator)) {
+        if (!wakeLockWarned) {
+          wakeLockWarned = true;
+          showToast('이 기기는 화면 꺼짐 방지를 지원하지 않습니다. 태블릿 설정에서 자동 잠금을 "안 함"으로 바꿔주세요.', 6000);
+        }
+        return;
+      }
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+      } catch (_) {
+        if (!wakeLockWarned) {
+          wakeLockWarned = true;
+          showToast('화면 꺼짐 방지를 켜지 못했습니다. 태블릿의 자동 잠금 시간을 충분히 늘려주세요.', 6000);
+        }
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLockSentinel) {
+        try {
+          await wakeLockSentinel.release();
+        } catch (_) {}
+        wakeLockSentinel = null;
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message, durationMs = 3200) {
+      const toastEl = document.getElementById('toastMessage');
+      if (!toastEl) return;
+      toastEl.textContent = message;
+      toastEl.classList.remove('opacity-0');
+      toastEl.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('opacity-100');
+        toastEl.classList.add('opacity-0');
+      }, durationMs);
+    }
+
+    async function toggleFullscreen() {
+      if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) {
+        showToast('이 브라우저는 전체화면을 지원하지 않습니다. 공유 → "홈 화면에 추가"로 설치하면 전체화면 앱처럼 실행됩니다.', 5000);
+        return;
+      }
+
+      try {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (!fsEl) {
+          if (document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen();
+          } else if (document.documentElement.webkitRequestFullscreen) {
+            await document.documentElement.webkitRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            await document.webkitExitFullscreen();
+          }
+        }
+      } catch (e) {
+        console.warn('전체화면 전환 불가:', e);
+        showToast('현재 환경에서는 전체화면이 제한됩니다. 태블릿 브라우저에서 직접 실행해 주세요.');
+      }
+    }
+
+    function formatTime(totalSeconds) {
+      const s = Math.max(0, Math.ceil(totalSeconds));
+      const mins = String(Math.floor(s / 60)).padStart(2, '0');
+      const secs = String(s % 60).padStart(2, '0');
+      return `${mins}:${secs}`;
+    }
+
+    // =========================================================
+    // 6. 4단계 표준형 Audio-First 시퀀스 생성
+    //    음성 지시는 "방향"을 가장 먼저 말하도록 구성합니다.
+    //    (설명이 길면 15초 단계에서 환자가 실제로 주시하는 시간이 줄어들기 때문)
+    // =========================================================
+    function buildSessionPhases() {
+      const phases = [];
+
+      // 1) 도입 복식호흡 (방법 설명을 미리 해 두어, 이후 지시는 짧게)
+      phases.push({
+        type: 'introBreath',
+        timelineKey: 'intro',
+        label: '도입 복식호흡',
+        duration: config.introSec,
+        tts: '미주신경 이완 안구운동을 시작합니다. 어깨와 턱의 힘을 풀고, 코로 천천히 들이마시고 입으로 길게 내쉬세요. ' +
+             '잠시 뒤 오른쪽, 왼쪽 안내가 나오면, 고개는 그대로 두고 눈동자만 그쪽 끝으로 돌려 유지하시면 됩니다.',
+        resumeTts: '다시 편안하게 복식호흡을 이어갑니다.'
+      });
+
+      // 2) 4단계 점진적 안구운동 (15 -> 30 -> 45 -> 60초)
+      PROGRESSIVE_STEPS.forEach((sec, idx) => {
+        const stepNum = idx + 1;
+        const stepKo = STEP_NAMES_KO[idx]; // 일 단계, 이 단계, 삼 단계, 사 단계
+        const timelineKey = `step${stepNum}`;
+        const isFirstStep = stepNum === 1;
+        const isLastStep = stepNum === PROGRESSIVE_STEPS.length;
+
+        // 우측 주시 (2단계부터는 직전에 눈을 감고 있었으므로 '눈을 뜨고'를 먼저 안내)
+        phases.push({
+          type: 'gazeRight',
+          timelineKey,
+          stepNum,
+          stepDuration: sec,
+          label: `${stepNum}단계 · 우측 주시`,
+          duration: sec,
+          tts: isFirstStep
+            ? `오른쪽을 보세요. ${stepKo}, ${sec}초입니다. 고개는 정면에 둔 채, 눈동자만 오른쪽 끝으로 편안하게 돌려 유지합니다.`
+            : `눈을 뜨고, 오른쪽을 보세요. ${stepKo}, ${sec}초간 유지합니다.`,
+          resumeTts: '다시 눈동자만 오른쪽을 봅니다.',
+          midTts: sec >= 45
+            ? '하품이나 깊은 한숨, 침 삼킴이 나오면 자율신경이 이완되는 좋은 신호입니다. 편안하게 유지하세요.'
+            : null
+        });
+
+        // 정면 전환 (3초)
+        phases.push({
+          type: 'center',
+          timelineKey,
+          stepNum,
+          stepDuration: sec,
+          label: `${stepNum}단계 · 정면 전환`,
+          duration: CENTER_TRANSITION_SEC,
+          tts: '정면으로 돌아옵니다.',
+          resumeTts: '시선을 정면에 둡니다.'
+        });
+
+        // 좌측 주시
+        phases.push({
+          type: 'gazeLeft',
+          timelineKey,
+          stepNum,
+          stepDuration: sec,
+          label: `${stepNum}단계 · 좌측 주시`,
+          duration: sec,
+          tts: isFirstStep
+            ? `왼쪽을 보세요. 고개는 그대로 두고, 눈동자만 왼쪽 끝으로 돌려 ${sec}초간 유지합니다.`
+            : `왼쪽을 보세요. ${sec}초간 유지합니다.`,
+          resumeTts: '다시 눈동자만 왼쪽을 봅니다.',
+          midTts: sec >= 45
+            ? '어깨의 힘을 빼고, 눈동자만 왼쪽을 향한 채 편안하게 호흡을 이어가세요.'
+            : null
+        });
+
+        // 세트 간 눈 감고 휴식 (15초)
+        phases.push({
+          type: 'eyesClosed',
+          timelineKey,
+          stepNum,
+          stepDuration: sec,
+          label: `${stepNum}단계 · 눈 감고 휴식`,
+          subtext: isLastStep
+            ? '안구운동이 끝났습니다. 눈을 감고 편안히 쉬어주세요'
+            : `잠시 눈을 감고 쉬세요. 곧 ${stepNum + 1}단계(${PROGRESSIVE_STEPS[idx + 1]}초)가 시작됩니다`,
+          duration: EYES_CLOSED_REST_SEC,
+          tts: isLastStep
+            ? `${stepKo}가 끝났습니다. 정면으로 돌아와 눈을 부드럽게 감고 쉬세요.`
+            : `${stepKo}가 끝났습니다. 정면으로 돌아와 눈을 부드럽게 감고 15초간 쉬세요.`,
+          resumeTts: '눈을 감은 채 편안하게 쉬세요.',
+          // 눈을 감고 있는 환자는 화면을 볼 수 없으므로 다음 단계 직전에 음성으로 예고
+          preEndTts: isLastStep ? null : '곧 다음 단계를 시작합니다.',
+          preEndAtSec: 4
+        });
+      });
+
+      // 3) 마무리 복식호흡 (60초)
+      phases.push({
+        type: 'outroBreath',
+        timelineKey: 'outro',
+        label: '마무리 복식호흡',
+        duration: OUTRO_BREATH_SEC,
+        tts: '이제 눈을 감은 채로 마무리 복식호흡을 합니다. 코로 부드럽게 들이마시고, 길고 편안하게 내쉬세요.',
+        resumeTts: '다시 편안하게 복식호흡을 이어갑니다.'
+      });
+
+      // 4) 유침 휴식 타이머 (옵션)
+      if (config.restMin > 0) {
+        phases.push({
+          type: 'rest',
+          timelineKey: 'rest',
+          label: '유침 휴식 모드',
+          duration: config.restMin * 60,
+          tts: `안구운동이 모두 끝났습니다. 지금부터 ${config.restMin}분간 조용히 눈을 감고 쉬세요.`,
+          resumeTts: null
+        });
+      }
+
+      return phases;
+    }
+
+    // =========================================================
+    // 7. 하단 타임라인 렌더링
+    // =========================================================
+    function renderTimeline(activeKey) {
+      const items = [
+        { key: 'intro', label: '도입' },
+        { key: 'step1', label: '15s' },
+        { key: 'step2', label: '30s' },
+        { key: 'step3', label: '45s' },
+        { key: 'step4', label: '60s' },
+        { key: 'outro', label: '마무리' }
+      ];
+      if (config.restMin > 0) {
+        items.push({ key: 'rest', label: '유침' });
+      }
+
+      const activeIdx = items.findIndex(item => item.key === activeKey);
+
+      el.timelineContainer.innerHTML = items.map((item, idx) => {
+        const isDone = idx < activeIdx;
+        const isCurrent = idx === activeIdx;
+        const pillClass = isCurrent
+          ? 'bg-amber-500/25 border-amber-400/70 text-amber-200 font-semibold scale-105'
+          : isDone
+            ? 'bg-amber-500/10 border-amber-500/25 text-amber-400/50'
+            : 'bg-zinc-900/60 border-zinc-800/80 text-zinc-600';
+
+        return `<div class="px-2.5 py-1 md:px-4 md:py-1.5 rounded-full border text-[11px] sm:text-xs md:text-base transition-all ${pillClass}">${item.label}</div>`;
+      }).join('');
+    }
+
+    // =========================================================
+    // 8. 세션 화면 업데이트 및 타이머 엔진
+    // =========================================================
+    function hideAllSessionViews() {
+      el.viewBreathing.classList.add('hidden');
+      el.viewGaze.classList.add('hidden');
+      el.viewCenter.classList.add('hidden');
+      el.viewEyesClosed.classList.add('hidden');
+      el.viewRest.classList.add('hidden');
+    }
+
+    function currentPhase() {
+      return sessionState.phases[sessionState.currentIndex];
+    }
+
+    // 현재 단계의 남은 시간(ms)
+    function getRemainingMs() {
+      if (sessionState.isPaused) return sessionState.pausedRemainingMs;
+      return sessionState.phaseEndAt - performance.now();
+    }
+
+    /**
+     * 단계 진입
+     * @param {number} index 단계 번호
+     * @param {object} opts  { remainingMs: 이 단계에 남길 시간(지연 보정), silent: 음성/차임 생략 }
+     */
+    function enterPhase(index, opts = {}) {
+      if (index < 0) index = 0;
+      if (index >= sessionState.phases.length) {
+        completeSession();
+        return;
+      }
+
+      sessionState.currentIndex = index;
+      const phase = sessionState.phases[index];
+      const remainingMs = opts.remainingMs != null ? opts.remainingMs : phase.duration * 1000;
+
+      if (sessionState.isPaused) {
+        sessionState.pausedRemainingMs = remainingMs;
+      } else {
+        sessionState.phaseEndAt = performance.now() + remainingMs;
+      }
+      sessionState.lastElapsedSec = Math.floor((phase.duration * 1000 - remainingMs) / 1000);
+      sessionState.midCueSpoken = false;
+
+      hideAllSessionViews();
+      renderTimeline(phase.timelineKey);
+
+      // 초저휘도 음성 전용 모드 처리
+      if (config.audioOnlyMode && phase.type !== 'rest') {
+        el.mainVisualStage.classList.add('hidden');
+        el.audioOnlyOverlay.classList.remove('hidden');
+        el.timelineBar.classList.add('opacity-20');
+      } else {
+        el.mainVisualStage.classList.remove('hidden');
+        el.audioOnlyOverlay.classList.add('hidden');
+        el.timelineBar.classList.toggle('opacity-20', phase.type === 'rest');
+      }
+
+      // 단계별 UI 세팅
+      if (phase.type === 'introBreath' || phase.type === 'outroBreath') {
+        el.viewBreathing.classList.remove('hidden');
+        el.breathPhaseLabel.textContent = phase.label;
+        // 애니메이션 리셋 (4초 들숨부터 시작)
+        el.breathRingEl.style.animation = 'none';
+        void el.breathRingEl.offsetWidth;
+        el.breathRingEl.style.animation = '';
+        el.breathRingEl.classList.toggle('breath-ring-paused', sessionState.isPaused);
+      } else if (phase.type === 'gazeRight' || phase.type === 'gazeLeft') {
+        el.viewGaze.classList.remove('hidden');
+        el.gazeStepIndicator.textContent = `${phase.stepNum}단계 / 4단계 · ${phase.stepDuration}초`;
+        const isRight = phase.type === 'gazeRight';
+        el.arrowRightSvg.classList.toggle('hidden', !isRight);
+        el.arrowLeftSvg.classList.toggle('hidden', isRight);
+        el.gazeDirectionLabel.textContent = isRight ? '우측 주시' : '좌측 주시';
+      } else if (phase.type === 'center') {
+        el.viewCenter.classList.remove('hidden');
+      } else if (phase.type === 'eyesClosed') {
+        el.viewEyesClosed.classList.remove('hidden');
+        el.eyesClosedSubtext.textContent = phase.subtext;
+      } else if (phase.type === 'rest') {
+        el.viewRest.classList.remove('hidden');
+      }
+
+      updatePhaseDisplay();
+
+      // 일시정지 중에 단계를 옮긴 경우에는 소리를 내지 않고, 재개할 때 안내합니다.
+      if (opts.silent || sessionState.isPaused) return;
+
+      // 전환 차임 및 음성 안내
+      if (index > 0) {
+        AudioEngine.playChime('transition');
+      }
+      if (phase.tts) {
+        speakKo(phase.tts);
+      }
+    }
+
+    // 경과 초가 바뀔 때마다 1회씩 호출되는 음성 큐 처리
+    function handleSecondCue(phase, elapsedSec, remainingSec) {
+      if (phase.type === 'introBreath' || phase.type === 'outroBreath') {
+        // 호흡 중 주기적 음성 큐 (20초 간격, 첫 안내 멘트와 겹치지 않도록 20초 이후부터)
+        if (elapsedSec >= 20 && remainingSec > 8) {
+          const cycleSec = elapsedSec % 10;
+          if (cycleSec === 0 && elapsedSec % 20 === 0) {
+            speakKo('천천히 들이마시고');
+          } else if (cycleSec === 4 && (elapsedSec - 4) % 20 === 0) {
+            speakKo('길게 내쉬세요');
+          }
+        }
+      } else if (phase.type === 'gazeRight' || phase.type === 'gazeLeft') {
+        // 45초, 60초 주시 중간 이완 안내
+        if (phase.midTts && !sessionState.midCueSpoken && elapsedSec === Math.floor(phase.duration / 2)) {
+          sessionState.midCueSpoken = true;
+          speakKo(phase.midTts);
+        }
+      } else if (phase.type === 'eyesClosed') {
+        if (phase.preEndTts && remainingSec === phase.preEndAtSec) {
+          speakKo(phase.preEndTts);
+        }
+      }
+    }
+
+    function updatePhaseDisplay() {
+      const phase = currentPhase();
+      if (!phase) return;
+
+      const remainingSecExact = getRemainingMs() / 1000;
+      const timeStr = formatTime(remainingSecExact);
+      const elapsedSec = Math.max(0, Math.floor(phase.duration - remainingSecExact));
+
+      // 초저휘도 오버레이 동기화
+      el.audioOnlyStageText.textContent = phase.label;
+      el.audioOnlyTimer.textContent = timeStr;
+
+      if (phase.type === 'introBreath' || phase.type === 'outroBreath') {
+        el.breathCountdown.textContent = timeStr;
+        // 10초 주기 (0~3초: 들숨 4초, 4~9초: 날숨 6초)
+        const isInhale = (elapsedSec % 10) < 4;
+        el.breathActionText.textContent = isInhale ? '들이마시기' : '길게 내쉬기';
+      } else if (phase.type === 'gazeRight' || phase.type === 'gazeLeft') {
+        el.gazeCountdown.textContent = timeStr;
+      } else if (phase.type === 'center') {
+        el.centerCountdown.textContent = timeStr;
+      } else if (phase.type === 'eyesClosed') {
+        el.eyesClosedCountdown.textContent = timeStr;
+      } else if (phase.type === 'rest') {
+        el.restTimerDisplay.textContent = timeStr;
+      }
+    }
+
+    function tick() {
+      if (!sessionState.isRunning || sessionState.isPaused) return;
+
+      let remainingMs = getRemainingMs();
+
+      if (remainingMs <= 0) {
+        // 기기가 잠시 멈췄다 돌아온 경우 지난 단계들을 건너뛰고 정확한 위치에서 재개
+        let idx = sessionState.currentIndex;
+        while (remainingMs <= 0) {
+          idx += 1;
+          if (idx >= sessionState.phases.length) {
+            completeSession();
+            return;
+          }
+          remainingMs += sessionState.phases[idx].duration * 1000;
+        }
+        enterPhase(idx, { remainingMs });
+        return;
+      }
+
+      const phase = currentPhase();
+      const elapsedSec = Math.floor((phase.duration * 1000 - remainingMs) / 1000);
+      if (elapsedSec > sessionState.lastElapsedSec) {
+        // 마지막 초만 음성 큐를 확인 (밀린 초의 안내를 한꺼번에 말하지 않도록)
+        sessionState.lastElapsedSec = elapsedSec;
+        handleSecondCue(phase, elapsedSec, phase.duration - elapsedSec);
+      }
+      updatePhaseDisplay();
+    }
+
+    function startTickLoop() {
+      clearInterval(sessionState.tickTimer);
+      sessionState.tickTimer = setInterval(tick, TICK_MS);
+    }
+
+    // =========================================================
+    // 9. 세션 시작 / 일시정지 / 종료 / 완료 제어
+    // =========================================================
+    function startSession() {
+      sessionState.phases = buildSessionPhases();
+      sessionState.isRunning = true;
+      sessionState.isPaused = false;
+      updatePauseButtonUI();
+      updateSessionSoundUI();
+      resetSignButtons();
+
+      el.setupScreen.classList.add('hidden');
+      el.completionScreen.classList.add('hidden');
+      el.sessionScreen.classList.remove('hidden');
+
+      requestWakeLock();
+      AudioEngine.init();
+      AudioEngine.startPad();
+
+      enterPhase(0);
+      startTickLoop();
+      showControlsTemporarily();
+    }
+
+    function togglePause() {
+      if (!sessionState.isRunning) return;
+
+      if (!sessionState.isPaused) {
+        sessionState.pausedRemainingMs = getRemainingMs();
+        sessionState.isPaused = true;
+        stopSpeech();
+        AudioEngine.stopPad();
+        el.breathRingEl.classList.add('breath-ring-paused');
+      } else {
+        sessionState.isPaused = false;
+        sessionState.phaseEndAt = performance.now() + sessionState.pausedRemainingMs;
+        AudioEngine.startPad();
+        el.breathRingEl.classList.remove('breath-ring-paused');
+        // 재개 시 지금 무엇을 해야 하는지 짧게 다시 안내
+        const phase = currentPhase();
+        const isFreshPhase = phase && sessionState.pausedRemainingMs >= phase.duration * 1000 - 50;
+        if (phase) {
+          if (isFreshPhase && phase.tts) {
+            // 일시정지 중 단계를 옮겼다면 그 단계의 전체 안내를 들려줌
+            AudioEngine.playChime('transition');
+            speakKo(phase.tts);
+          } else if (phase.resumeTts) {
+            speakKo(phase.resumeTts);
+          }
+        }
+      }
+      updatePauseButtonUI();
+      updatePhaseDisplay();
+      showControlsTemporarily();
+    }
+
+    function updatePauseButtonUI() {
+      if (sessionState.isPaused) {
+        el.pauseIcon.innerHTML = '<svg class="w-4 h-4 md:w-5 md:h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+        el.pauseLabel.textContent = '재개';
+      } else {
+        el.pauseIcon.innerHTML = '<svg class="w-4 h-4 md:w-5 md:h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+        el.pauseLabel.textContent = '일시정지';
+      }
+    }
+
+    function stopSessionToHome() {
+      sessionState.isRunning = false;
+      sessionState.isPaused = false;
+      clearInterval(sessionState.tickTimer);
+      clearTimeout(sessionState.controlsHideTimer);
+      stopSpeech();
+      AudioEngine.stopPad();
+      releaseWakeLock();
+
+      el.sessionScreen.classList.add('hidden');
+      el.completionScreen.classList.add('hidden');
+      el.setupScreen.classList.remove('hidden');
+    }
+
+    function completeSession() {
+      sessionState.isRunning = false;
+      sessionState.isPaused = false;
+      clearInterval(sessionState.tickTimer);
+      clearTimeout(sessionState.controlsHideTimer);
+      AudioEngine.stopPad();
+      AudioEngine.playChime('complete');
+      speakKo('모든 미주신경 이완 프로그램이 종료되었습니다. 천천히 호흡을 가다듬고, 안내가 있을 때까지 편안하게 계세요.');
+      releaseWakeLock();
+
+      el.sessionScreen.classList.add('hidden');
+      el.completionScreen.classList.remove('hidden');
+    }
+
+    function showControlsTemporarily() {
+      el.controlsOverlay.classList.remove('controls-hidden');
+      clearTimeout(sessionState.controlsHideTimer);
+      sessionState.controlsHideTimer = setTimeout(() => {
+        if (sessionState.isRunning && !sessionState.isPaused) {
+          el.controlsOverlay.classList.add('controls-hidden');
+        }
+      }, 3200);
+    }
+
+    // =========================================================
+    // 10. 설정 화면 UI 동기화 및 프리셋
+    // =========================================================
+    function updateEstimatedSummary() {
+      // 안구운동 4세트 순수 시간 + 전환/휴식 시간 계산
+      const gazeSum = PROGRESSIVE_STEPS.reduce((acc, s) => acc + (s * 2) + CENTER_TRANSITION_SEC + EYES_CLOSED_REST_SEC, 0);
+      const totalSec = config.introSec + gazeSum + OUTRO_BREATH_SEC + (config.restMin * 60);
+      const totalMin = Math.round(totalSec / 60);
+
+      el.summaryRestText.textContent = config.restMin > 0 ? ` → 유침 휴식(${config.restMin}분)` : '';
+      el.totalEstimatedTime.textContent = `총 예상 시간 약 ${totalMin}분`;
+    }
+
+    function syncOptionButtons() {
+      document.querySelectorAll('[data-setting-group]').forEach(group => {
+        const key = group.dataset.settingGroup;
+        const currentVal = String(config[key]);
+        group.querySelectorAll('.opt-btn').forEach(btn => {
+          const isSelected = btn.dataset.value === currentVal;
+          btn.setAttribute('aria-pressed', String(isSelected));
+          btn.className = isSelected
+            ? 'opt-btn py-2.5 md:py-3 px-2 rounded-xl text-xs md:text-base font-medium border border-amber-500/50 bg-amber-500/15 text-amber-200 transition'
+            : 'opt-btn py-2.5 md:py-3 px-2 rounded-xl text-xs md:text-base font-medium border border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:border-zinc-700 transition';
+        });
+      });
+
+      // 프리셋 카드 하이라이트 동기화
+      const isClinic = config.introSec === 90 && config.restMin === 10;
+      const isHome = config.introSec === 60 && config.restMin === 0;
+
+      el.presetClinicBtn.className = isClinic
+        ? 'text-left p-4 md:p-5 rounded-2xl border transition-all bg-amber-500/10 border-amber-500/45'
+        : 'text-left p-4 md:p-5 rounded-2xl border transition-all bg-[#121216] border-zinc-800 hover:border-zinc-700';
+
+      el.presetHomeBtn.className = isHome
+        ? 'text-left p-4 md:p-5 rounded-2xl border transition-all bg-amber-500/10 border-amber-500/45'
+        : 'text-left p-4 md:p-5 rounded-2xl border transition-all bg-[#121216] border-zinc-800 hover:border-zinc-700';
+
+      // 체크박스 상태 동기화 (저장된 설정 반영)
+      el.toggleTts.checked = config.ttsEnabled;
+      el.toggleSound.checked = config.soundEnabled;
+      el.toggleAudioOnly.checked = config.audioOnlyMode;
+
+      updateEstimatedSummary();
+      saveConfig();
+    }
+
+    function updateSessionSoundUI() {
+      el.soundOnIcon.classList.toggle('hidden', !config.soundEnabled);
+      el.soundOffIcon.classList.toggle('hidden', config.soundEnabled);
+    }
+
+    const SIGN_ON = ['border-amber-500/60', 'bg-amber-500/15', 'text-amber-200'];
+    const SIGN_OFF = ['border-zinc-800', 'bg-zinc-900/60', 'text-zinc-300'];
+
+    function resetSignButtons() {
+      document.querySelectorAll('.sign-btn').forEach(btn => {
+        btn.classList.remove(...SIGN_ON);
+        btn.classList.add(...SIGN_OFF);
+        btn.setAttribute('aria-pressed', 'false');
+      });
+    }
+
+    // =========================================================
+    // 11. 이벤트 리스너 연결
+    // =========================================================
+    function bindEvents() {
+      // 프리셋 버튼
+      el.presetClinicBtn.addEventListener('click', () => {
+        config.introSec = 90;
+        config.restMin = 10;
+        syncOptionButtons();
+      });
+
+      el.presetHomeBtn.addEventListener('click', () => {
+        config.introSec = 60;
+        config.restMin = 0;
+        syncOptionButtons();
+      });
+
+      // 옵션 버튼 그룹
+      document.querySelectorAll('[data-setting-group]').forEach(group => {
+        const key = group.dataset.settingGroup;
+        group.querySelectorAll('.opt-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            config[key] = Number(btn.dataset.value);
+            syncOptionButtons();
+          });
+        });
+      });
+
+      // 체크박스 토글
+      el.toggleTts.addEventListener('change', (e) => {
+        config.ttsEnabled = e.target.checked;
+        saveConfig();
+      });
+
+      el.toggleSound.addEventListener('change', (e) => {
+        config.soundEnabled = e.target.checked;
+        updateSessionSoundUI();
+        saveConfig();
+      });
+
+      el.toggleAudioOnly.addEventListener('change', (e) => {
+        config.audioOnlyMode = e.target.checked;
+        saveConfig();
+      });
+
+      // 음성 테스트 버튼
+      el.testVoiceBtn.addEventListener('click', () => {
+        AudioEngine.playChime('transition');
+        speakKo('오른쪽을 보세요. 일 단계, 15초입니다. 고개는 정면에 둔 채, 눈동자만 오른쪽 끝으로 편안하게 돌려 유지합니다.', true);
+        setTimeout(() => {
+          if (!cachedKoVoice && 'speechSynthesis' in window) {
+            showToast('한국어 음성이 설치되어 있지 않을 수 있습니다. 기기 설정 → 접근성/텍스트 음성 변환에서 한국어 음성을 추가해 주세요.', 6000);
+          }
+        }, 600);
+      });
+
+      // 시작 버튼
+      el.startSessionBtn.addEventListener('click', startSession);
+
+      // 전체화면 버튼
+      el.setupFullscreenBtn.addEventListener('click', toggleFullscreen);
+      el.sessionFullscreenBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFullscreen();
+      });
+
+      // 세션 화면 터치 시 컨트롤 표시
+      el.sessionScreen.addEventListener('click', (e) => {
+        if (e.target.closest('#controlsOverlay')) return;
+        showControlsTemporarily();
+      });
+
+      // 세션 컨트롤 버튼
+      el.prevPhaseBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        enterPhase(sessionState.currentIndex - 1);
+        showControlsTemporarily();
+      });
+
+      el.nextPhaseBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        enterPhase(sessionState.currentIndex + 1);
+        showControlsTemporarily();
+      });
+
+      el.pauseResumeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePause();
+      });
+
+      el.sessionSoundBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        config.soundEnabled = !config.soundEnabled;
+        el.toggleSound.checked = config.soundEnabled;
+        updateSessionSoundUI();
+        saveConfig();
+        if (config.soundEnabled && !sessionState.isPaused) {
+          AudioEngine.startPad();
+        } else {
+          AudioEngine.stopPad();
+        }
+        showControlsTemporarily();
+      });
+
+      el.stopSessionBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stopSessionToHome();
+      });
+
+      // 완료 화면 버튼
+      el.restartBtn.addEventListener('click', startSession);
+      el.goHomeBtn.addEventListener('click', stopSessionToHome);
+
+      // 자가 이완 반응 선택 토글
+      document.querySelectorAll('.sign-btn').forEach(btn => {
+        btn.setAttribute('aria-pressed', 'false');
+        btn.addEventListener('click', () => {
+          const active = btn.getAttribute('aria-pressed') !== 'true';
+          btn.setAttribute('aria-pressed', String(active));
+          SIGN_ON.forEach(c => btn.classList.toggle(c, active));
+          SIGN_OFF.forEach(c => btn.classList.toggle(c, !active));
+        });
+      });
+
+      // 블루투스 키보드/리모컨용 단축키 (세션 중에만)
+      document.addEventListener('keydown', (e) => {
+        if (!sessionState.isRunning) return;
+        if (e.code === 'Space' || e.key === ' ') {
+          e.preventDefault();
+          togglePause();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          enterPhase(sessionState.currentIndex + 1);
+          showControlsTemporarily();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          enterPhase(sessionState.currentIndex - 1);
+          showControlsTemporarily();
+        } else if (e.key === 'Escape' && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+          stopSessionToHome();
+        }
+      });
+
+      // 탭 전환 복귀 시 Wake Lock 재요청 및 타이머 즉시 동기화
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && sessionState.isRunning) {
+          requestWakeLock();
+          tick();
+        }
+      });
+    }
+
+    // 초기화 실행
+    syncOptionButtons();
+    bindEvents();
+
+    // 오프라인 사용을 위한 서비스 워커 등록 (https 또는 localhost에서만 동작)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(err => console.warn('서비스 워커 등록 실패:', err));
+      });
+    }
+  </script>
+</body>
+</html>

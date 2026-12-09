@@ -1,0 +1,13 @@
+{
+  "name": "vagus-eye-exercise",
+  "version": "2.0.0",
+  "private": true,
+  "description": "침구치료 중 환자가 음성 안내에 따라 스스로 시행하는 로젠버그 미주신경 이완 안구운동 가이드 (태블릿용 웹앱)",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/input.css -o ./assets/tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./assets/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "미주신경 이완 안구운동",
+  "short_name": "안구운동",
+  "description": "침구치료 중 음성 안내에 따라 환자가 스스로 시행하는 로젠버그 미주신경 이완 안구운동 가이드",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
