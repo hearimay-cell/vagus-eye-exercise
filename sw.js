@@ -1,6 +1,6 @@
 // 오프라인 캐시용 서비스 워커
 // 앱 파일을 수정한 뒤 배포할 때는 CACHE_VERSION 숫자를 올려 주세요.
-const CACHE_VERSION = 'vagus-eye-v2.0.0';
+const CACHE_VERSION = 'vagus-eye-v2.0.1';
 const APP_SHELL = [
   './',
   './index.html',

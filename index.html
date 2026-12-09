@@ -762,16 +762,24 @@
     // 4. 한국어 음성 안내 (Web Speech API)
     // =========================================================
     let cachedKoVoice = null;
-    let currentUtterance = null; // Chrome에서 발화 객체가 GC되어 음성이 끊기는 문제 방지용 참조
+    let liveUtterances = [];   // Chrome에서 발화 객체가 GC되어 음성이 끊기는 문제 방지용 참조
+    let speechGen = 0;         // 새 안내가 시작되면 이전 안내의 예약/재시도를 무효화하기 위한 번호
+    let voiceUnreliable = false; // 지정한 한국어 음성이 실패하면 기기 기본 음성으로 전환
+    let speechErrorWarned = false;
+    let lastSpeechError = '';
 
     function loadKoreanVoice() {
       if (!('speechSynthesis' in window)) return;
       try {
         const voices = window.speechSynthesis.getVoices();
         if (voices && voices.length > 0) {
+          const isKo = v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('ko');
+          const ko = voices.filter(isKo);
+          // 인터넷이 필요 없는 기기 내장 음성(localService)을 우선 사용
           cachedKoVoice =
-            voices.find(v => v.lang === 'ko-KR' && /Google|Yuna|Sora|Heami/i.test(v.name)) ||
-            voices.find(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('ko')) ||
+            ko.find(v => v.localService && /Yuna|Sora|Heami|Google/i.test(v.name)) ||
+            ko.find(v => v.localService) ||
+            ko[0] ||
             null;
         }
       } catch (_) {}
@@ -779,41 +787,110 @@
 
     if ('speechSynthesis' in window) {
       loadKoreanVoice();
-      window.speechSynthesis.onvoiceschanged = loadKoreanVoice;
+      if (window.speechSynthesis.addEventListener) {
+        window.speechSynthesis.addEventListener('voiceschanged', loadKoreanVoice);
+      } else {
+        window.speechSynthesis.onvoiceschanged = loadKoreanVoice;
+      }
+    }
+
+    // 긴 문장은 일부 브라우저(특히 Chrome/안드로이드)에서 중간에 끊기거나 아예 재생되지 않으므로 문장 단위로 나눔
+    function splitSentences(text) {
+      return text
+        .replace(/([.?!])\s+/g, '$1\n') // 구형 Safari 호환을 위해 lookbehind 정규식 사용 안 함
+        .split('\n')
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function makeUtterance(text, gen, useVoice, onStart) {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ko-KR';
+      utter.rate = 0.88;  // 차분하고 느린 임상 안내 속도
+      utter.pitch = 0.96;
+      utter.volume = 1.0;
+      if (useVoice) {
+        if (!cachedKoVoice) loadKoreanVoice();
+        if (cachedKoVoice) utter.voice = cachedKoVoice;
+      }
+      const release = () => { liveUtterances = liveUtterances.filter(u => u !== utter); };
+      utter.onstart = onStart;
+      utter.onend = release;
+      utter.onerror = (ev) => {
+        release();
+        const err = ev && ev.error;
+        if (err === 'interrupted' || err === 'canceled') return;
+        lastSpeechError = err || 'unknown';
+        console.warn('TTS 오류:', lastSpeechError, text);
+        // 지정 음성으로 실패하면 기본 음성으로 한 번 더 시도
+        if (useVoice && gen === speechGen) {
+          voiceUnreliable = true;
+          speakParts([text], gen, false);
+        } else if (!speechErrorWarned) {
+          speechErrorWarned = true;
+          showToast(`음성 재생 오류(${lastSpeechError}). 기기 음량·무음 모드와 한국어 음성 설치 여부를 확인해 주세요.`, 6000);
+        }
+      };
+      liveUtterances.push(utter);
+      return utter;
+    }
+
+    function speakParts(parts, gen, useVoice) {
+      const synth = window.speechSynthesis;
+      let started = false;
+      const onStart = () => { started = true; };
+      parts.forEach(p => synth.speak(makeUtterance(p, gen, useVoice, onStart)));
+
+      // 감시: 2.5초 안에 재생이 시작되지 않으면 엔진을 깨우고 기본 음성으로 재시도
+      setTimeout(() => {
+        if (gen !== speechGen || started) return;
+        if (synth.speaking && !synth.paused) return; // onstart 이벤트가 없는 브라우저 대비
+        try {
+          synth.cancel();
+          synth.resume();
+        } catch (_) {}
+        if (useVoice) {
+          voiceUnreliable = true;
+          setTimeout(() => { if (gen === speechGen) speakParts(parts, gen, false); }, 150);
+        }
+      }, 2500);
     }
 
     function speakKo(text, force = false) {
       if (!force && !config.ttsEnabled) return;
-      if (!('speechSynthesis' in window)) {
-        if (force) showToast('이 브라우저는 음성 안내(TTS)를 지원하지 않습니다.');
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        if (force) showToast('이 브라우저는 음성 안내(TTS)를 지원하지 않습니다. Chrome 또는 Safari 최신 버전을 사용해 주세요.', 5000);
         return;
       }
 
       try {
         const synth = window.speechSynthesis;
-        synth.cancel();
-        // 일부 안드로이드 Chrome에서 오래 쉬고 나면 음성 엔진이 '일시정지' 상태로 멈춰 있는 문제 대응
+        const gen = ++speechGen;
+        const busy = synth.speaking || synth.pending;
+        if (busy) synth.cancel();
+        // 일부 기기에서 음성 엔진이 '일시정지' 상태로 멈춰 있는 문제 대응
         if (synth.paused) synth.resume();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'ko-KR';
-        utter.rate = 0.88;  // 차분하고 느린 임상 안내 속도
-        utter.pitch = 0.96;
-        utter.volume = 1.0;
-        if (!cachedKoVoice) loadKoreanVoice();
-        if (cachedKoVoice) utter.voice = cachedKoVoice;
-        utter.onend = () => { if (currentUtterance === utter) currentUtterance = null; };
-        currentUtterance = utter;
-        synth.speak(utter);
+
+        const parts = splitSentences(text);
+        const useVoice = !voiceUnreliable;
+        if (busy) {
+          // cancel() 직후 바로 speak()하면 Safari/안드로이드에서 새 안내가 무시되는 버그가 있어 잠시 대기
+          setTimeout(() => { if (gen === speechGen) speakParts(parts, gen, useVoice); }, 120);
+        } else {
+          // 재생 중인 것이 없으면 즉시 재생 (iPad는 첫 음성이 터치 직후에 바로 나와야 이후 음성도 허용됨)
+          speakParts(parts, gen, useVoice);
+        }
       } catch (e) {
         console.warn('TTS 재생 실패:', e);
       }
     }
 
     function stopSpeech() {
+      speechGen++;
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch (_) {}
       }
-      currentUtterance = null;
+      liveUtterances = [];
     }
 
     // =========================================================
@@ -1449,11 +1526,20 @@
       el.testVoiceBtn.addEventListener('click', () => {
         AudioEngine.playChime('transition');
         speakKo('오른쪽을 보세요. 일 단계, 15초입니다. 고개는 정면에 둔 채, 눈동자만 오른쪽 끝으로 편안하게 돌려 유지합니다.', true);
+        // 진단 안내: 어떤 음성으로 재생 중인지, 실패했는지 화면에 표시
         setTimeout(() => {
-          if (!cachedKoVoice && 'speechSynthesis' in window) {
-            showToast('한국어 음성이 설치되어 있지 않을 수 있습니다. 기기 설정 → 접근성/텍스트 음성 변환에서 한국어 음성을 추가해 주세요.', 6000);
+          if (!('speechSynthesis' in window)) return;
+          const synth = window.speechSynthesis;
+          if (lastSpeechError) {
+            showToast(`음성 재생 오류(${lastSpeechError}). 기기 음량·무음 모드, 한국어 음성 설치 여부를 확인해 주세요.`, 7000);
+          } else if (!synth.speaking && !synth.pending) {
+            showToast('음성이 재생되지 않았습니다. 미디어 음량을 올리고, 기기 설정 → 접근성 → 텍스트 음성 변환(TTS)에 한국어 음성을 설치해 주세요.', 7000);
+          } else if (!cachedKoVoice) {
+            showToast('기기 기본 음성으로 재생 중입니다. 한국어 음성이 없으면 발음이 어색할 수 있습니다.', 5000);
+          } else {
+            showToast(`재생 음성: ${voiceUnreliable ? '기기 기본 음성' : cachedKoVoice.name}`, 3500);
           }
-        }, 600);
+        }, 3000);
       });
 
       // 시작 버튼
