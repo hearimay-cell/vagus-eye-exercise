@@ -8,6 +8,7 @@
     "watch:css": "tailwindcss -i ./src/input.css -o ./assets/tailwind.css --watch"
   },
   "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "tailwindcss": "^3.4.17"
   }
 }

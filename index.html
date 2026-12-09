@@ -162,6 +162,13 @@
         </button>
       </header>
 
+      <!-- 앱 내장 브라우저(카카오톡·네이버 등) 안내 배너 -->
+      <div id="inAppBanner" class="hidden p-4 md:p-5 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-amber-100 text-sm md:text-base leading-relaxed">
+        <div class="font-semibold mb-1">앱 안의 브라우저로 열려 있습니다</div>
+        <div class="text-amber-100/80">카카오톡·네이버 등 앱 안의 브라우저는 음성·전체화면·화면 꺼짐 방지가 제한됩니다. 녹음 음성으로 안내하지만, <strong>Chrome 또는 Safari</strong>로 열어 홈 화면에 추가하시길 권장합니다.</div>
+        <button id="openExternalBtn" type="button" class="mt-3 px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 font-semibold text-sm md:text-base">Chrome에서 열기</button>
+      </div>
+
       <!-- 빠른 프리셋 선택 -->
       <section class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4" aria-label="프리셋 선택">
         <button id="presetClinicBtn" type="button"
@@ -248,6 +255,15 @@
               <input id="toggleSound" type="checkbox" checked class="w-5 h-5 md:w-6 md:h-6 accent-amber-500 rounded cursor-pointer" />
             </label>
           </div>
+
+          <!-- 녹음 음성 사용 -->
+          <label class="flex items-center justify-between p-3.5 md:p-4 rounded-xl bg-zinc-900/60 border border-zinc-800/80 cursor-pointer">
+            <div>
+              <div class="text-sm md:text-base font-medium text-zinc-200">녹음된 음성으로 안내</div>
+              <div id="recordedVoiceHint" class="text-[11px] md:text-sm text-zinc-500">기기 음성(TTS)이 안 나오거나 어색할 때 켜세요. TTS가 없는 브라우저에서는 자동으로 사용됩니다</div>
+            </div>
+            <input id="toggleRecorded" type="checkbox" class="w-5 h-5 md:w-6 md:h-6 accent-amber-500 rounded cursor-pointer" />
+          </label>
 
           <!-- 화면 초저휘도 (음성 전용 모드) -->
           <label class="flex items-center justify-between p-3.5 md:p-4 rounded-xl bg-zinc-900/60 border border-zinc-800/80 cursor-pointer">
@@ -529,7 +545,8 @@
       restMin: 10,         // 유침 휴식 타이머 (0 / 5 / 10 / 15)
       ttsEnabled: true,    // 한국어 음성 안내
       soundEnabled: true,  // 중주파수 하모닉 패드 & 차임
-      audioOnlyMode: false // 초저휘도 음성 전용 모드
+      audioOnlyMode: false, // 초저휘도 음성 전용 모드
+      recordedVoice: false  // 기기 TTS 대신 녹음 음성 사용 (TTS 미지원 브라우저는 자동 사용)
     };
 
     // 마지막으로 사용한 설정을 기억 (매 환자마다 다시 고를 필요 없음)
@@ -554,6 +571,29 @@
     const EYES_CLOSED_REST_SEC = 15;
     const OUTRO_BREATH_SEC = 60;
     const TICK_MS = 200;
+
+    // 단계 밖에서 쓰는 고정 안내 문장
+    const SPEECH = {
+      inhale: '천천히 들이마시고',
+      exhale: '길게 내쉬세요',
+      complete: '모든 미주신경 이완 프로그램이 종료되었습니다. 천천히 호흡을 가다듬고, 안내가 있을 때까지 편안하게 계세요.',
+      test: '오른쪽을 보세요. 일 단계, 15초입니다. 고개는 정면에 둔 채, 눈동자만 오른쪽 끝으로 편안하게 돌려 유지합니다.'
+    };
+    const REST_MIN_OPTIONS = [5, 10, 15];
+
+    // 앱이 말할 수 있는 모든 문장 (녹음 음성 파일 생성용: tools/build-audio.ps1)
+    function allSpeechTexts() {
+      const saved = config.restMin;
+      const set = new Set(Object.values(SPEECH));
+      REST_MIN_OPTIONS.forEach(min => {
+        config.restMin = min;
+        buildSessionPhases().forEach(p => {
+          [p.tts, p.midTts, p.resumeTts, p.preEndTts].forEach(t => { if (t) set.add(t); });
+        });
+      });
+      config.restMin = saved;
+      return [...set];
+    }
 
     let sessionState = {
       isRunning: false,
@@ -585,6 +625,10 @@
       testVoiceBtn: document.getElementById('testVoiceBtn'),
       toggleSound: document.getElementById('toggleSound'),
       toggleAudioOnly: document.getElementById('toggleAudioOnly'),
+      toggleRecorded: document.getElementById('toggleRecorded'),
+      recordedVoiceHint: document.getElementById('recordedVoiceHint'),
+      inAppBanner: document.getElementById('inAppBanner'),
+      openExternalBtn: document.getElementById('openExternalBtn'),
       summaryRestText: document.getElementById('summaryRestText'),
       totalEstimatedTime: document.getElementById('totalEstimatedTime'),
       startSessionBtn: document.getElementById('startSessionBtn'),
@@ -856,10 +900,61 @@
       }, 2500);
     }
 
+    // ---------------------------------------------------------
+    // 녹음 음성 엔진: 브라우저에 TTS가 없을 때(카카오톡·네이버 앱 내 브라우저 등) 미리 녹음한 파일을 재생
+    // 파일 이름은 안내 문장의 해시값 (audio/xxxxxxxx.mp3). 문장을 바꾸면 tools/build-audio 로 다시 생성.
+    // ---------------------------------------------------------
+    const HAS_TTS = ('speechSynthesis' in window) && typeof SpeechSynthesisUtterance !== 'undefined';
+
+    function speechKey(text) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < text.length; i++) {
+        h ^= text.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+      }
+      return h.toString(16).padStart(8, '0');
+    }
+
+    const RecordedVoice = {
+      audio: null,
+      warned: false,
+      // iPad 등은 터치 순간에 만든/재생한 오디오 요소만 이후 자동 재생을 허용하므로 하나를 계속 재사용
+      ensure() {
+        if (!this.audio) {
+          this.audio = new Audio();
+          this.audio.preload = 'auto';
+          this.audio.addEventListener('error', () => console.warn('녹음 음성 파일 없음:', this.audio.src));
+        }
+        return this.audio;
+      },
+      play(text) {
+        const a = this.ensure();
+        try { a.pause(); } catch (_) {}
+        a.src = `audio/${speechKey(text)}.mp3`;
+        const p = a.play();
+        if (p && p.catch) {
+          p.catch(err => {
+            console.warn('녹음 음성 재생 실패:', err);
+            if (!this.warned && err && err.name === 'NotAllowedError') {
+              this.warned = true;
+              showToast('소리 재생이 차단되었습니다. 화면을 한 번 터치한 뒤 다시 시작해 주세요.', 5000);
+            }
+          });
+        }
+      },
+      stop() {
+        if (this.audio) { try { this.audio.pause(); } catch (_) {} }
+      }
+    };
+
+    function useRecordedVoice() {
+      return !HAS_TTS || config.recordedVoice;
+    }
+
     function speakKo(text, force = false) {
       if (!force && !config.ttsEnabled) return;
-      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-        if (force) showToast('이 브라우저는 음성 안내(TTS)를 지원하지 않습니다. Chrome 또는 Safari 최신 버전을 사용해 주세요.', 5000);
+      if (useRecordedVoice()) {
+        RecordedVoice.play(text);
         return;
       }
 
@@ -887,6 +982,7 @@
 
     function stopSpeech() {
       speechGen++;
+      RecordedVoice.stop();
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch (_) {}
       }
@@ -1225,13 +1321,13 @@
     // 경과 초가 바뀔 때마다 1회씩 호출되는 음성 큐 처리
     function handleSecondCue(phase, elapsedSec, remainingSec) {
       if (phase.type === 'introBreath' || phase.type === 'outroBreath') {
-        // 호흡 중 주기적 음성 큐 (20초 간격, 첫 안내 멘트와 겹치지 않도록 20초 이후부터)
-        if (elapsedSec >= 20 && remainingSec > 8) {
+        // 호흡 중 주기적 음성 큐 (20초 간격, 첫 안내 멘트(약 20초)와 겹치지 않도록 30초 이후부터)
+        if (elapsedSec >= 30 && remainingSec > 8) {
           const cycleSec = elapsedSec % 10;
           if (cycleSec === 0 && elapsedSec % 20 === 0) {
-            speakKo('천천히 들이마시고');
+            speakKo(SPEECH.inhale);
           } else if (cycleSec === 4 && (elapsedSec - 4) % 20 === 0) {
-            speakKo('길게 내쉬세요');
+            speakKo(SPEECH.exhale);
           }
         }
       } else if (phase.type === 'gazeRight' || phase.type === 'gazeLeft') {
@@ -1397,7 +1493,7 @@
       clearTimeout(sessionState.controlsHideTimer);
       AudioEngine.stopPad();
       AudioEngine.playChime('complete');
-      speakKo('모든 미주신경 이완 프로그램이 종료되었습니다. 천천히 호흡을 가다듬고, 안내가 있을 때까지 편안하게 계세요.');
+      speakKo(SPEECH.complete);
       releaseWakeLock();
 
       el.sessionScreen.classList.add('hidden');
@@ -1456,6 +1552,8 @@
       el.toggleTts.checked = config.ttsEnabled;
       el.toggleSound.checked = config.soundEnabled;
       el.toggleAudioOnly.checked = config.audioOnlyMode;
+      el.toggleRecorded.checked = useRecordedVoice();
+      el.toggleRecorded.disabled = !HAS_TTS;
 
       updateEstimatedSummary();
       saveConfig();
@@ -1517,6 +1615,13 @@
         saveConfig();
       });
 
+      el.toggleRecorded.addEventListener('change', (e) => {
+        config.recordedVoice = e.target.checked;
+        saveConfig();
+      });
+
+      el.openExternalBtn.addEventListener('click', openInExternalBrowser);
+
       el.toggleAudioOnly.addEventListener('change', (e) => {
         config.audioOnlyMode = e.target.checked;
         saveConfig();
@@ -1525,10 +1630,18 @@
       // 음성 테스트 버튼
       el.testVoiceBtn.addEventListener('click', () => {
         AudioEngine.playChime('transition');
-        speakKo('오른쪽을 보세요. 일 단계, 15초입니다. 고개는 정면에 둔 채, 눈동자만 오른쪽 끝으로 편안하게 돌려 유지합니다.', true);
+        speakKo(SPEECH.test, true);
         // 진단 안내: 어떤 음성으로 재생 중인지, 실패했는지 화면에 표시
         setTimeout(() => {
-          if (!('speechSynthesis' in window)) return;
+          if (useRecordedVoice()) {
+            const a = RecordedVoice.audio;
+            if (a && !a.paused && !a.error) {
+              showToast(HAS_TTS ? '녹음 음성으로 재생 중입니다.' : '이 브라우저는 음성 합성(TTS)이 없어 녹음 음성으로 안내합니다.', 4500);
+            } else {
+              showToast('소리가 재생되지 않았습니다. 미디어 음량과 무음 모드를 확인해 주세요.', 6000);
+            }
+            return;
+          }
           const synth = window.speechSynthesis;
           if (lastSpeechError) {
             showToast(`음성 재생 오류(${lastSpeechError}). 기기 음량·무음 모드, 한국어 음성 설치 여부를 확인해 주세요.`, 7000);
@@ -1636,6 +1749,31 @@
           tick();
         }
       });
+    }
+
+    // 앱 내장 브라우저 감지 (카카오톡, 네이버, 라인, 인스타그램, 페이스북, 안드로이드 WebView)
+    function isInAppBrowser() {
+      const ua = navigator.userAgent || '';
+      return /KAKAOTALK|NAVER\(inapp|DaumApps|Line\/|Instagram|FBAN|FBAV|; wv\)/i.test(ua);
+    }
+
+    function openInExternalBrowser() {
+      const url = location.href;
+      const ua = navigator.userAgent || '';
+      if (/KAKAOTALK/i.test(ua)) {
+        location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+      } else if (/Android/i.test(ua)) {
+        location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+      } else {
+        showToast('오른쪽 위(또는 아래) 메뉴에서 "Safari로 열기" 또는 "다른 브라우저로 열기"를 선택해 주세요.', 6000);
+      }
+    }
+
+    if (isInAppBrowser() || !HAS_TTS) {
+      el.inAppBanner.classList.remove('hidden');
+      if (!isInAppBrowser()) {
+        el.inAppBanner.querySelector('.font-semibold').textContent = '이 브라우저는 음성 합성(TTS)을 지원하지 않습니다';
+      }
     }
 
     // 초기화 실행

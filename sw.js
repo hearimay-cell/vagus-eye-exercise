@@ -1,6 +1,6 @@
 // 오프라인 캐시용 서비스 워커
 // 앱 파일을 수정한 뒤 배포할 때는 CACHE_VERSION 숫자를 올려 주세요.
-const CACHE_VERSION = 'vagus-eye-v2.0.1';
+const CACHE_VERSION = 'vagus-eye-v2.1.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,7 +11,14 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE_VERSION)
+      .then((cache) => cache.addAll(APP_SHELL)
+        // 녹음 음성 파일도 미리 받아 두어 오프라인에서도 안내가 나오도록 함
+        .then(() => fetch('./audio/index.json'))
+        .then((res) => res.json())
+        .then((files) => cache.addAll(files.map((f) => './audio/' + f)))
+        .catch(() => {}))
+      .then(() => self.skipWaiting())
   );
 });
 

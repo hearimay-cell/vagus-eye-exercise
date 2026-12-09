@@ -26,6 +26,12 @@ GitHub Pages가 켜져 있으면 태블릿 브라우저에서 저장소의 Pages
 - 화면 꺼짐 방지(Wake Lock)를 지원하지 않는 기기는 자동 잠금 시간을 충분히 늘려 두세요.
 - 어지럼, 메스꺼움, 안구 통증 시 즉시 중단. 급성 녹내장·최근 안과 수술 이력이 있으면 생략.
 
+## "이 브라우저는 음성(TTS)을 지원하지 않습니다"가 나올 때
+카카오톡·네이버 앱 안에서 링크를 열면 음성 합성 기능이 없는 브라우저로 열립니다.
+이 경우 앱이 **미리 녹음된 음성 파일(audio/)**로 자동 전환해 안내합니다.
+그래도 화면 꺼짐 방지·전체화면은 제한되므로, 화면 위 배너의 **Chrome에서 열기**를 누르거나 Chrome/Safari로 직접 열어 주세요.
+설정의 **녹음된 음성으로 안내**를 켜면 어떤 브라우저에서든 같은 녹음 음성을 사용합니다.
+
 ## 조작
 - 화면을 한 번 터치하면 하단 조작 바(이전/일시정지/다음/소리/전체화면/종료)가 3초간 나타납니다.
 - 블루투스 키보드: `Space` 일시정지·재개, `←` `→` 이전·다음 단계, `Esc` 종료
@@ -44,6 +50,10 @@ GitHub Pages가 켜져 있으면 태블릿 브라우저에서 저장소의 Pages
 npm install
 npm run build:css   # index.html의 클래스를 수정했다면 CSS를 다시 빌드
 ```
+안내 문장을 바꿨다면 녹음 음성도 다시 만들어야 합니다(Windows, 한국어 음성 Heami 필요):
+1. 앱을 열고 브라우저 콘솔에서 `copy(JSON.stringify(allSpeechTexts().map(t => ({ k: speechKey(t), t }))))` 실행 → `tools/speech-texts.json`에 붙여넣기
+2. `powershell -ExecutionPolicy Bypass -File tools/build-audio.ps1`
+
 `index.html`을 고친 뒤 배포할 때는 `sw.js`의 `CACHE_VERSION`을 올려 주세요(설치된 태블릿이 새 버전을 받도록).
 
 > 본 앱은 임상 보조 도구이며 의학적 진단·치료를 대체하지 않습니다.
