@@ -54,6 +54,16 @@ npm run build:css   # index.html의 클래스를 수정했다면 CSS를 다시 �
 1. 앱을 열고 브라우저 콘솔에서 `copy(JSON.stringify(allSpeechTexts().map(t => ({ k: speechKey(t), t }))))` 실행 → `tools/speech-texts.json`에 붙여넣기
 2. `powershell -ExecutionPolicy Bypass -File tools/build-audio.ps1`
 
+### 자연스러운 음성(Azure 신경망 음성)으로 만들기
+Azure Portal에서 **Speech service** 리소스(무료 F0)를 만든 뒤, 키와 지역을 환경변수로 넣거나 `tools/azure-key.txt`(1줄 키, 2줄 지역 / git 제외)에 저장하고 실행합니다.
+```powershell
+$env:AZURE_SPEECH_KEY = '발급받은 키'
+$env:AZURE_SPEECH_REGION = 'koreacentral'
+node tools/build-audio-azure.js --samples                    # tools/samples/에 음성별 샘플 생성
+node tools/build-audio-azure.js --voice ko-KR-SunHiNeural    # 고른 음성으로 audio/ 전체 생성
+```
+`--rate -15%`(더 느리게), `--pitch -5%`(더 낮게)로 말투를 조절할 수 있습니다. 새로 만든 뒤에는 `sw.js`의 `CACHE_VERSION`을 올려야 태블릿이 새 음성을 받습니다.
+
 `index.html`을 고친 뒤 배포할 때는 `sw.js`의 `CACHE_VERSION`을 올려 주세요(설치된 태블릿이 새 버전을 받도록).
 
 > 본 앱은 임상 보조 도구이며 의학적 진단·치료를 대체하지 않습니다.

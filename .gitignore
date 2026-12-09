@@ -1,3 +1,5 @@
 node_modules/
 .claude/
 tools/wav/
+tools/samples/
+tools/azure-key.txt

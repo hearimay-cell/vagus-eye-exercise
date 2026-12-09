@@ -260,7 +260,7 @@
           <label class="flex items-center justify-between p-3.5 md:p-4 rounded-xl bg-zinc-900/60 border border-zinc-800/80 cursor-pointer">
             <div>
               <div class="text-sm md:text-base font-medium text-zinc-200">녹음된 음성으로 안내</div>
-              <div id="recordedVoiceHint" class="text-[11px] md:text-sm text-zinc-500">기기 음성(TTS)이 안 나오거나 어색할 때 켜세요. TTS가 없는 브라우저에서는 자동으로 사용됩니다</div>
+              <div id="recordedVoiceHint" class="text-[11px] md:text-sm text-zinc-500">자연스러운 녹음 음성(권장). 끄면 기기 음성(TTS)을 씁니다. TTS가 없는 브라우저에서는 항상 녹음 음성</div>
             </div>
             <input id="toggleRecorded" type="checkbox" class="w-5 h-5 md:w-6 md:h-6 accent-amber-500 rounded cursor-pointer" />
           </label>
@@ -546,13 +546,18 @@
       ttsEnabled: true,    // 한국어 음성 안내
       soundEnabled: true,  // 중주파수 하모닉 패드 & 차임
       audioOnlyMode: false, // 초저휘도 음성 전용 모드
-      recordedVoice: false  // 기기 TTS 대신 녹음 음성 사용 (TTS 미지원 브라우저는 자동 사용)
+      recordedVoice: true,  // 녹음 음성(Azure 신경망 '선희') 사용. 끄면 기기 TTS
+      voiceRev: 2           // 녹음 음성 교체 시 올림 → 기존 기기도 한 번 녹음 음성으로 전환
     };
 
     // 마지막으로 사용한 설정을 기억 (매 환자마다 다시 고를 필요 없음)
     function loadConfig() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        if ((saved.voiceRev || 0) < DEFAULT_CONFIG.voiceRev) {
+          saved.recordedVoice = true;
+          saved.voiceRev = DEFAULT_CONFIG.voiceRev;
+        }
         return { ...DEFAULT_CONFIG, ...saved };
       } catch (_) {
         return { ...DEFAULT_CONFIG };
