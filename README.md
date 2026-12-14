@@ -51,7 +51,7 @@ npm install
 npm run build:css   # index.html의 클래스를 수정했다면 CSS를 다시 빌드
 ```
 안내 문장을 바꿨다면 녹음 음성도 다시 만들어야 합니다(Windows, 한국어 음성 Heami 필요):
-1. 앱을 열고 브라우저 콘솔에서 `copy(JSON.stringify(allSpeechTexts().map(t => ({ k: speechKey(t), t }))))` 실행 → `tools/speech-texts.json`에 붙여넣기
+1. `node tools/export-speech-texts.js` 실행 → 앱의 모든 안내 문장이 `tools/speech-texts.json`에 저장됨
 2. `powershell -ExecutionPolicy Bypass -File tools/build-audio.ps1`
 
 ### 자연스러운 음성(Azure 신경망 음성)으로 만들기

@@ -55,7 +55,7 @@ async function synth(text, voice) {
   if (args.includes('--samples')) {
     const dir = path.join(__dirname, 'samples');
     fs.mkdirSync(dir, { recursive: true });
-    const text = items.find(i => i.t.startsWith('미주신경 이완 안구운동을 시작합니다'))?.t || items[0].t;
+    const text = items.find(i => i.t.startsWith('안녕하세요'))?.t || items[0].t;
     for (const v of SAMPLE_VOICES) {
       try { fs.writeFileSync(path.join(dir, `${v}.mp3`), await synth(text, v)); console.log('샘플', v); }
       catch (e) { console.warn('건너뜀', v, e.message.split('\n')[0]); }

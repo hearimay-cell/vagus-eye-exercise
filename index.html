@@ -278,7 +278,7 @@
         <!-- 루틴 요약 및 동적 예상 소요 시간 -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-800/70 text-xs md:text-base">
           <span class="text-zinc-400">
-            구성: 도입 호흡 → 1~4세트(15·30·45·60초) → 마무리 호흡(60초)<span id="summaryRestText"> → 유침 휴식(10분)</span>
+            구성: 프로그램 안내 → 도입 호흡 → 1~4세트(15·30·45·60초) → 마무리 호흡(60초)<span id="summaryRestText"> → 유침 휴식(10분)</span>
           </span>
           <span id="totalEstimatedTime" class="font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-3.5 py-1.5 rounded-full">
             총 예상 시간 약 19분
@@ -380,6 +380,22 @@
         </div>
         <div id="centerCountdown" class="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-light tabular-nums text-amber-400/45 pt-1">
           00:03
+        </div>
+      </div>
+
+      <!-- 준비(거치 시간) · 프로그램 소개 뷰 -->
+      <div id="viewPrepare" class="hidden flex flex-col items-center justify-center space-y-4 md:space-y-6">
+        <div class="w-14 h-14 md:w-20 md:h-20 rounded-full border-2 border-amber-400/40 bg-amber-400/10 flex items-center justify-center">
+          <div class="w-3.5 h-3.5 md:w-5 md:h-5 rounded-full bg-amber-300/70"></div>
+        </div>
+        <div id="prepareTitle" class="text-xl sm:text-2xl md:text-5xl lg:text-6xl font-semibold text-amber-200/75 tracking-wide">
+          잠시 후 시작합니다
+        </div>
+        <div id="prepareSubtext" class="text-sm sm:text-base md:text-2xl lg:text-3xl text-zinc-400">
+          태블릿을 환자 정면에 거치해 주세요
+        </div>
+        <div id="prepareCountdown" class="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-light tabular-nums text-amber-400/45 pt-1">
+          00:05
         </div>
       </div>
 
@@ -576,6 +592,8 @@
     const EYES_CLOSED_REST_SEC = 15;
     const OUTRO_BREATH_SEC = 60;
     const TICK_MS = 200;
+    const SETUP_WAIT_SEC = 5;    // 시작 버튼 후 태블릿을 거치할 여유 (무음)
+    const PROGRAM_INTRO_SEC = 36; // 프로그램 소개 멘트 길이(녹음 음성 약 34초 + 여유)
 
     // 단계 밖에서 쓰는 고정 안내 문장
     const SPEECH = {
@@ -654,6 +672,11 @@
 
       viewCenter: document.getElementById('viewCenter'),
       centerCountdown: document.getElementById('centerCountdown'),
+
+      viewPrepare: document.getElementById('viewPrepare'),
+      prepareTitle: document.getElementById('prepareTitle'),
+      prepareSubtext: document.getElementById('prepareSubtext'),
+      prepareCountdown: document.getElementById('prepareCountdown'),
 
       viewEyesClosed: document.getElementById('viewEyesClosed'),
       eyesClosedSubtext: document.getElementById('eyesClosedSubtext'),
@@ -1083,14 +1106,40 @@
     function buildSessionPhases() {
       const phases = [];
 
-      // 1) 도입 복식호흡 (방법 설명을 미리 해 두어, 이후 지시는 짧게)
+      // 0-a) 거치 대기: 시작 버튼을 누른 뒤 태블릿을 환자 앞에 놓을 시간 (무음)
+      phases.push({
+        type: 'prepare',
+        timelineKey: 'intro',
+        label: '잠시 후 시작합니다',
+        title: '잠시 후 시작합니다',
+        subtext: '태블릿을 환자 정면에 거치해 주세요',
+        duration: SETUP_WAIT_SEC,
+        tts: null,
+        resumeTts: null
+      });
+
+      // 0-b) 프로그램 소개 (무엇을, 어떤 순서로 하는지)
+      phases.push({
+        type: 'prepare',
+        timelineKey: 'intro',
+        label: '프로그램 안내',
+        title: '프로그램 안내',
+        subtext: '편안히 앉아 안내 음성을 들어주세요',
+        duration: PROGRAM_INTRO_SEC,
+        tts: '안녕하세요. 지금부터 미주신경 이완 안구운동을 시작하겠습니다. ' +
+             '이 운동은 고개는 정면에 둔 채, 눈동자만 오른쪽과 왼쪽 끝으로 돌려 잠시 머무르면서, 긴장된 몸과 마음을 편안하게 풀어 주는 방법입니다. ' +
+             '먼저 복식호흡으로 몸을 이완한 뒤, 15초부터 60초까지 네 단계의 안구운동을 하고, 마무리 호흡으로 끝납니다. ' +
+             '음성 안내에 따라 편안하게 따라 하시면 됩니다.',
+        resumeTts: null
+      });
+
+      // 1) 도입 복식호흡
       phases.push({
         type: 'introBreath',
         timelineKey: 'intro',
         label: '도입 복식호흡',
         duration: config.introSec,
-        tts: '미주신경 이완 안구운동을 시작합니다. 어깨와 턱의 힘을 풀고, 코로 천천히 들이마시고 입으로 길게 내쉬세요. ' +
-             '잠시 뒤 오른쪽, 왼쪽 안내가 나오면, 고개는 그대로 두고 눈동자만 그쪽 끝으로 돌려 유지하시면 됩니다.',
+        tts: '그럼 복식호흡부터 시작합니다. 어깨와 턱의 힘을 풀고, 코로 천천히 들이마시고, 입으로 길게 내쉬세요.',
         resumeTts: '다시 편안하게 복식호흡을 이어갑니다.'
       });
 
@@ -1234,6 +1283,7 @@
       el.viewCenter.classList.add('hidden');
       el.viewEyesClosed.classList.add('hidden');
       el.viewRest.classList.add('hidden');
+      el.viewPrepare.classList.add('hidden');
     }
 
     function currentPhase() {
@@ -1302,6 +1352,10 @@
         el.gazeDirectionLabel.textContent = isRight ? '우측 주시' : '좌측 주시';
       } else if (phase.type === 'center') {
         el.viewCenter.classList.remove('hidden');
+      } else if (phase.type === 'prepare') {
+        el.viewPrepare.classList.remove('hidden');
+        el.prepareTitle.textContent = phase.title;
+        el.prepareSubtext.textContent = phase.subtext;
       } else if (phase.type === 'eyesClosed') {
         el.viewEyesClosed.classList.remove('hidden');
         el.eyesClosedSubtext.textContent = phase.subtext;
@@ -1326,8 +1380,8 @@
     // 경과 초가 바뀔 때마다 1회씩 호출되는 음성 큐 처리
     function handleSecondCue(phase, elapsedSec, remainingSec) {
       if (phase.type === 'introBreath' || phase.type === 'outroBreath') {
-        // 호흡 중 주기적 음성 큐 (20초 간격, 첫 안내 멘트(약 20초)와 겹치지 않도록 30초 이후부터)
-        if (elapsedSec >= 30 && remainingSec > 8) {
+        // 호흡 중 주기적 음성 큐 (20초 간격, 첫 안내 멘트(약 10초)와 겹치지 않도록 20초 이후부터)
+        if (elapsedSec >= 20 && remainingSec > 8) {
           const cycleSec = elapsedSec % 10;
           if (cycleSec === 0 && elapsedSec % 20 === 0) {
             speakKo(SPEECH.inhale);
@@ -1369,6 +1423,8 @@
         el.gazeCountdown.textContent = timeStr;
       } else if (phase.type === 'center') {
         el.centerCountdown.textContent = timeStr;
+      } else if (phase.type === 'prepare') {
+        el.prepareCountdown.textContent = timeStr;
       } else if (phase.type === 'eyesClosed') {
         el.eyesClosedCountdown.textContent = timeStr;
       } else if (phase.type === 'rest') {
@@ -1521,7 +1577,7 @@
     function updateEstimatedSummary() {
       // 안구운동 4세트 순수 시간 + 전환/휴식 시간 계산
       const gazeSum = PROGRESSIVE_STEPS.reduce((acc, s) => acc + (s * 2) + CENTER_TRANSITION_SEC + EYES_CLOSED_REST_SEC, 0);
-      const totalSec = config.introSec + gazeSum + OUTRO_BREATH_SEC + (config.restMin * 60);
+      const totalSec = SETUP_WAIT_SEC + PROGRAM_INTRO_SEC + config.introSec + gazeSum + OUTRO_BREATH_SEC + (config.restMin * 60);
       const totalMin = Math.round(totalSec / 60);
 
       el.summaryRestText.textContent = config.restMin > 0 ? ` → 유침 휴식(${config.restMin}분)` : '';
